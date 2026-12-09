@@ -174,10 +174,12 @@ html[data-aurora-skin="active"] body::before {
   content: none;
 }
 
-/* 26.1002 的外层 page-surface 会再叠加原生底色；全窗口图片模式只保留
-   主题自己的压暗层，局部卡片与设置页继续使用各自的底色。 */
-html[data-aurora-skin="active"][data-dream-art-wide="true"][data-dream-shell-present="true"][data-dream-route="home"] [data-app-shell-page-surface="true"],
-html[data-aurora-skin="active"][data-dream-art-wide="true"][data-dream-shell-present="true"][data-dream-route="thread"]:is([data-dream-task-mode="ambient"], [data-dream-task-mode="banner"]) [data-app-shell-page-surface="true"] {
+/* Codex 26.1204 在主面板后新增独立底板。全窗口图片模式需要同时透明化
+   外层 page-surface 和这块底板，才能让壁纸从主面板下方透出。 */
+html[data-aurora-skin="active"][data-dream-art-wide="true"][data-dream-shell-present="true"][data-dream-route="home"]
+  :is([data-app-shell-page-surface="true"], [data-app-shell-surface-backing]),
+html[data-aurora-skin="active"][data-dream-art-wide="true"][data-dream-shell-present="true"][data-dream-route="thread"]:is([data-dream-task-mode="ambient"], [data-dream-task-mode="banner"])
+  :is([data-app-shell-page-surface="true"], [data-app-shell-surface-backing]) {
   background: transparent !important;
 }
 

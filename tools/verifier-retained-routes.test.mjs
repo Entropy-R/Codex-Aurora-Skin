@@ -16,6 +16,8 @@ const hidden = makeNode(false);
 const visible = makeNode(true);
 const selectorKeys = new Map(contract.selectors.map(({ selector, key }) => [selector, key]));
 const sheet = {};
+let homeVisible = false;
+let composerVisible = true;
 const context = {
   innerWidth: 1512,
   innerHeight: 949,
@@ -34,18 +36,33 @@ const context = {
     querySelector(selector) { return this.querySelectorAll(selector)[0] || null; },
     querySelectorAll(selector) {
       const key = selectorKeys.get(selector);
-      if (["home-icon", "home-route", "home-route-css"].includes(key)) return [hidden];
-      if (["shell-main", "left-panel", "header-tint", "composer-chrome"].includes(key)) return [hidden, visible];
+      if (key === "home-icon") return [hidden];
+      if (["home-route", "home-route-css"].includes(key)) return homeVisible ? [hidden, visible] : [hidden];
+      if (key === "composer-chrome") return composerVisible ? [hidden, visible] : [hidden];
+      if (["shell-main", "left-panel", "header-tint"].includes(key)) return [hidden, visible];
       return [];
     },
   },
 };
 
-for (const [platform, verify] of [["macOS", verifyMac], ["Windows", verifyWindows]]) {
+const verifiers = [["macOS", verifyMac], ["Windows", verifyWindows]];
+for (const [platform, verify] of verifiers) {
   const result = await verify({ evaluate: (expression) => vm.runInNewContext(expression, context) });
   assert.equal(result.homePresent, false, `${platform}: 隐藏首页不得触发首页布局校验。`);
   assert.equal(result.shell.visible, true, `${platform}: 必须跳过第一个隐藏的主表面副本。`);
   assert.equal(result.composer.visible, true);
   assert.equal(result.pass, true, `${platform}: 可见对话应通过验证。`);
 }
-console.log("PASS: 两端 verifier 均忽略隐藏路由并选择可见的主表面与输入框。");
+
+homeVisible = true;
+context.window.__CODEX_AURORA_SKIN_STATE__.scope.baseState = "home";
+for (const [platform, verify] of verifiers) {
+  composerVisible = true;
+  const result = await verify({ evaluate: (expression) => vm.runInNewContext(expression, context) });
+  assert.equal(result.pass, true, `${platform}: 图标隐藏的项目首页应通过验证。`);
+
+  composerVisible = false;
+  const missingComposer = await verify({ evaluate: (expression) => vm.runInNewContext(expression, context) });
+  assert.equal(missingComposer.pass, false, `${platform}: 项目首页的输入框不可见时必须报错。`);
+}
+console.log("PASS: 两端 verifier 忽略隐藏路由，并校验图标隐藏的项目首页输入框。");

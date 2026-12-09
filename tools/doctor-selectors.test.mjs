@@ -16,11 +16,12 @@ const resultFor = (baseState, hits, overlay = false) => gradeDoctorResult(contra
 });
 
 const home = resultFor("home", [
-  "shell-main", "left-panel", "header-tint", "home-icon", "home-route", "home-route-css",
+  "shell-main", "left-panel", "header-tint", "home-route", "home-route-css",
 ]);
 assert.equal(home.pass, true);
 assert.equal(home.exitCode, 0);
-assert.equal(home.tiers.L1.length, 6);
+assert.equal(home.tiers.L1.length, 5);
+assert.equal(home.tiers.L2.find(({ key }) => key === "home-icon").status, "miss");
 assert.equal(home.tiers.L2.find(({ key }) => key === "project-selector").status, "miss(config)");
 
 const brokenHome = resultFor("home", ["shell-main", "left-panel", "header-tint", "home-icon"]);
@@ -40,7 +41,9 @@ const selectorFor = (key) => contract.selectors.find((entry) => entry.key === ke
 assert.match(selectorFor("shell-main"), /data-app-shell-main-surface/);
 assert.match(selectorFor("shell-main"), /_MainContentSurface_/);
 assert.match(selectorFor("header-tint"), /data-app-shell-header-edge-scroll/);
+assert.match(selectorFor("header-tint"), /\[data-app-shell-titlebar="true"\]/);
 assert.match(selectorFor("composer-chrome"), /data-composer-surface-variant/);
+assert.match(selectorFor("composer-chrome"), /\[class\*="ComposerLayoutRoot-"\]/);
 assert.match(selectorFor("composer-toolbar"), /data-composer-footer-responsive/);
 assert.match(selectorFor("thread-composer-fade"), /from-token-main-surface-primary/,
   "The thread composer fade must keep the legacy Codex selector.");
@@ -89,6 +92,12 @@ const retainedHome = pageResultFor(
   ["shell-main", "left-panel", "header-tint"], ["home-icon", "home-route", "home-route-css"],
 );
 assert.equal(retainedHome.baseState, "thread", "doctor 不得使用隐藏首页作为当前路由证据。");
+
+const projectHome = pageResultFor(
+  ["shell-main", "left-panel", "header-tint", "home-route", "home-route-css"], ["home-icon"],
+);
+assert.equal(projectHome.baseState, "home");
+assert.equal(gradeDoctorResult(contract, projectHome).pass, true);
 
 const modernSettings = pageResultFor(["settings-panel"]);
 assert.equal(modernSettings.baseState, "settings");

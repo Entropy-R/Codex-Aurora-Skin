@@ -288,8 +288,8 @@ export async function runRendererRuntimeTest(assetRoot) {
   assert.doesNotMatch(css, /__DREAM_SELECTOR_HOME_ROUTE_CSS__\s*>\s*div/,
     "主页结构会随 Codex 升级变化，皮肤不得按直接子节点层级重排原生输入区。");
   assert.match(css, /filter:\s*brightness\(var\(--ds-art-brightness\)\)/);
-  assert.match(css, /\[data-app-shell-page-surface="true"\][^{]*\{\s*background:\s*transparent\s*!important;/,
-    "Codex 26.1002 的全窗口外层底色不得覆盖已配置的主题背景。");
+  assert.match(css, /:is\(\[data-app-shell-page-surface="true"\], \[data-app-shell-surface-backing\]\)\s*\{\s*background:\s*transparent\s*!important;/,
+    "首页和全窗口会话应同时透明化旧版外层底色与新版主区底板。");
   assert.doesNotMatch(css, /body\s*\{[^}]*filter:\s*brightness/s,
     "Background brightness must never filter the native app body and controls.");
   assert.doesNotMatch(css, /body\s*\{[^}]*font-family\s*:/s,

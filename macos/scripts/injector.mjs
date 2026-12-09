@@ -939,10 +939,6 @@ export async function verifySession(session, expectedThemeId = null, expectedRev
     const queryVisible = (selector) => [...document.querySelectorAll(selector)]
       .find((node) => box(node)?.visible && (typeof node.checkVisibility !== 'function' ||
         node.checkVisibility({ visibilityProperty: true }))) || null;
-    const homeIndicator = queryVisible(${selectorLiteral("home-icon")});
-    const homeSignal = homeIndicator ?? queryVisible(${selectorLiteral("game-source")}) ??
-      queryVisible(${selectorLiteral("home-suggestions")});
-    const homeRoute = homeSignal?.closest('[role="main"]') ?? null;
     const home = queryVisible(${selectorLiteral("home-route")});
     const suggestions = home?.querySelector(${selectorLiteral("home-suggestions")}) ?? null;
     const cardButtons = suggestions ? [...suggestions.querySelectorAll('button')] : [];
@@ -988,7 +984,7 @@ export async function verifySession(session, expectedThemeId = null, expectedRev
       businessClassPollution: [...document.querySelectorAll('[class]')].filter((node) =>
         [...node.classList].some((name) => /^(?:dream-|codex-aurora-skin(?:-|$))/.test(name))
       ).length,
-      homeRoute: Boolean(homeRoute),
+      homeRoute: Boolean(home),
       homePresent: Boolean(home),
       hero,
       cards: cardBoxes,
