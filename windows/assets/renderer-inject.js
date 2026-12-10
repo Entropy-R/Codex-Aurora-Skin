@@ -1,6 +1,6 @@
 // Canonical cross-platform renderer. Run tools/sync-runtime-assets.mjs after editing.
 ((cssText, artDataUrl, themeConfig) => {
-  const SELECTOR_CONTRACT = {"schema":"codex-aurora-skin-selectors/1","selectors":[{"key":"shell-main","selector":"main:is(.main-surface, [data-app-shell-main-surface], [class*=\"_MainContentSurface_\"])","tier":"L1","scope":"all","required":true},{"key":"left-panel","selector":"aside.app-shell-left-panel","tier":"L1","scope":"all","required":true},{"key":"header-tint","selector":"header:is(.app-header-tint, [data-app-shell-header-edge-scroll], [data-app-shell-titlebar], [class*=\"_Header_\"])","tier":"L1","scope":"all","required":true},{"key":"main-content-top-fade","selector":":is(.app-shell-main-content-top-fade, [data-app-shell-main-content-top-fade], [class*=\"_MainContentTopFade_\"])","tier":"L2","scope":"all","required":false},{"key":"home-icon","selector":"[data-testid=\"home-icon\"]","tier":"L2","scope":"home","required":false},{"key":"home-route","selector":":is([role=\"main\"]:has([data-testid=\"home-icon\"]), [class~=\"group/home-composer-layout\"])","tier":"L1","scope":"home","required":true},{"key":"home-route-css","selector":":is([role=\"main\"], [class~=\"group/home-composer-layout\"])","tier":"L1","scope":"home","required":true},{"key":"composer-chrome","selector":":is(.composer-surface-chrome, [data-composer-surface-variant][data-composer-radius-variant], [class*=\"_ComposerLayoutRoot_\"])","tier":"L2","scope":"home+thread","required":false},{"key":"composer-toolbar","selector":":is(.composer-toolbar, [data-composer-footer-responsive], [class*=\"_ComposerLayoutFooter_\"])","tier":"L2","scope":"home+thread","required":false},{"key":"home-utility","selector":"[class*=\"_homeUtilityBar_\"]","tier":"L2","scope":"home","required":false},{"key":"game-source","selector":"[data-feature=\"game-source\"]","tier":"L2","scope":"home","required":false},{"key":"home-suggestions","selector":".group\\/home-suggestions","tier":"L2","scope":"home","required":false},{"key":"project-selector","selector":".group\\/project-selector","tier":"L2","scope":"home config","required":false},{"key":"markdown","selector":"[class*=\"_markdown\"]","tier":"L2","scope":"thread","required":false},{"key":"thread-surface","selector":".thread-scroll-container","tier":"L2","scope":"thread","required":false},{"key":"thread-composer-fade","selector":":is(.thread-scroll-container .bg-gradient-to-t.from-token-main-surface-primary, .thread-scroll-container .bg-gradient-to-t.from-surface.via-surface, .thread-scroll-container .pointer-events-none.sticky.bottom-0 > .pointer-events-none.bg-gradient-to-t.from-surface, .thread-scroll-container [data-thread-scroll-footer=\"true\"] > .pointer-events-none.bg-surface)","tier":"L2","scope":"thread","required":false},{"key":"thread-composer-footer","selector":".thread-scroll-container > .pointer-events-none.absolute.bottom-0[class*=\"footer-\"][class*=\"shiftWithTranscript-\"]","tier":"L2","scope":"thread","required":false},{"key":"message","selector":":is([data-message-author-role], [data-local-conversation-user-anchor], [data-local-conversation-final-assistant])","tier":"L2","scope":"thread","required":false},{"key":"settings-panel","selector":"[data-settings-panel-slug=\"general-settings\"]","tier":"L2","scope":"settings","required":false},{"key":"appearance-radio","selector":"input[name=\"appearance-theme\"]","tier":"L2","scope":"settings","required":false},{"key":"overlay-menu","selector":"[role=\"menu\"]","tier":"L2","scope":"overlay","required":false},{"key":"overlay-dialog","selector":"[role=\"dialog\"]","tier":"L2","scope":"overlay","required":false},{"key":"overlay-popper","selector":"[data-radix-popper-content-wrapper]","tier":"L2","scope":"overlay","required":false}],"stableTestids":["app-shell-header-context-menu-surface","home-icon","theme-preview"]};
+  const SELECTOR_CONTRACT = {"schema":"codex-aurora-skin-selectors/1","selectors":[{"key":"shell-main","selector":"main:is(.main-surface, [data-app-shell-main-surface], [class*=\"_MainContentSurface_\"])","tier":"L1","scope":"all","required":true},{"key":"left-panel","selector":"aside.app-shell-left-panel","tier":"L1","scope":"all","required":true},{"key":"header-tint","selector":"header:is(.app-header-tint, [data-app-shell-header-edge-scroll], [data-app-shell-titlebar], [class*=\"_Header_\"])","tier":"L1","scope":"all","required":true},{"key":"main-content-top-fade","selector":":is(.app-shell-main-content-top-fade, [data-app-shell-main-content-top-fade], [class*=\"_MainContentTopFade_\"])","tier":"L2","scope":"all","required":false},{"key":"home-icon","selector":"[data-testid=\"home-icon\"]","tier":"L2","scope":"home","required":false},{"key":"home-route","selector":":is([role=\"main\"]:has([data-testid=\"home-icon\"]), [class~=\"group/home-composer-layout\"])","tier":"L1","scope":"home","required":true},{"key":"home-route-css","selector":":is([role=\"main\"], [class~=\"group/home-composer-layout\"])","tier":"L1","scope":"home","required":true},{"key":"composer-chrome","selector":":is(.composer-surface-chrome, [data-composer-surface-variant][data-composer-radius-variant], [class*=\"_ComposerLayoutRoot_\"])","tier":"L2","scope":"home+thread","required":false},{"key":"composer-toolbar","selector":":is(.composer-toolbar, [data-composer-footer-responsive], [class*=\"_ComposerLayoutFooter_\"])","tier":"L2","scope":"home+thread","required":false},{"key":"home-utility","selector":"[class*=\"_homeUtilityBar_\"]","tier":"L2","scope":"home","required":false},{"key":"game-source","selector":"[data-feature=\"game-source\"]","tier":"L2","scope":"home","required":false},{"key":"home-suggestions","selector":".group\\/home-suggestions","tier":"L2","scope":"home","required":false},{"key":"project-selector","selector":".group\\/project-selector","tier":"L2","scope":"home config","required":false},{"key":"markdown","selector":"[class*=\"_markdown\"]","tier":"L2","scope":"thread","required":false},{"key":"thread-surface","selector":".thread-scroll-container","tier":"L2","scope":"thread","required":false},{"key":"thread-composer-fade","selector":":is(.thread-scroll-container .bg-gradient-to-t.from-token-main-surface-primary, .thread-scroll-container .bg-gradient-to-t.from-surface.via-surface, .thread-scroll-container .pointer-events-none.sticky.bottom-0 > .pointer-events-none.bg-gradient-to-t.from-surface, .thread-scroll-container [data-thread-scroll-footer=\"true\"] > .pointer-events-none.bg-surface)","tier":"L2","scope":"thread","required":false},{"key":"thread-composer-footer","selector":".thread-scroll-container > .pointer-events-none.absolute.bottom-0[class*=\"footer-\"][class*=\"shiftWithTranscript-\"]","tier":"L2","scope":"thread","required":false},{"key":"message","selector":":is([data-message-author-role], [data-local-conversation-user-anchor], [data-local-conversation-final-assistant])","tier":"L2","scope":"thread","required":false},{"key":"settings-panel","selector":"[data-settings-panel-slug=\"general-settings\"]","tier":"L2","scope":"settings","required":false},{"key":"appearance-radio","selector":"input[name=\"appearance-theme\"]","tier":"L2","scope":"settings","required":false},{"key":"overlay-menu","selector":"[role=\"menu\"]","tier":"L2","scope":"overlay","required":false},{"key":"overlay-dialog","selector":"[role=\"dialog\"]","tier":"L2","scope":"overlay","required":false},{"key":"overlay-popper","selector":"[data-radix-popper-content-wrapper]","tier":"L2","scope":"overlay","required":false},{"key":"assistant-prose","selector":":is([data-markdown-text-style=\"assistant-message\"], [data-message-author-role=\"assistant\"] [class*=\"_markdown\"], [data-local-conversation-final-assistant] [class*=\"_markdown\"]):not([data-message-author-role=\"user\"] *)","tier":"L2","scope":"thread","required":false},{"key":"thread-transcript","selector":":is([data-app-action-timeline-scroll], .thread-scroll-container)","tier":"L2","scope":"thread","required":false},{"key":"stream-busy","selector":":is([data-testid=\"stop-button\"], [data-testid=\"stop-generating-button\"], [data-streaming=\"true\"])","tier":"L2","scope":"thread","required":false},{"key":"composer-editor","selector":":is([data-codex-composer-root], [data-aurora-part=\"composer\"]) [contenteditable=\"true\"]","tier":"L2","scope":"home+thread","required":false},{"key":"sidebar-active-thread","selector":":is([data-app-action-sidebar-thread-active=\"true\"], [aria-current=\"page\"][href*=\"/thread/\"])","tier":"L2","scope":"thread","required":false},{"key":"sidebar-running-thread","selector":"[data-app-action-sidebar-thread-row] .motion-safe\\:animate-spin","tier":"L2","scope":"all","required":false},{"key":"glass-surface","selector":":is([class~=\"bg-token-dropdown-background\"], [role=\"menu\"], [role=\"listbox\"], [role=\"dialog\"], [data-slot=\"popover-content\"], [data-menu-material], [data-composer-overlay-floating-ui=\"true\"] > *)","tier":"L2","scope":"overlay","required":false}],"stableTestids":["app-shell-header-context-menu-surface","home-icon","theme-preview"]};
   const STATE_KEY = "__CODEX_AURORA_SKIN_STATE__";
   const DISABLED_KEY = "__CODEX_AURORA_SKIN_DISABLED__";
   const STYLE_REGISTRY_KEY = "__CODEX_AURORA_SKIN_STYLE_SHEETS__";
@@ -13,6 +13,9 @@
     "data-dream-art-wide", "data-dream-art-safe", "data-dream-task-mode",
     "data-dream-art-safe-area", "data-dream-art-task-mode", "data-dream-art-aspect",
     "data-dream-art-ready",
+    "data-aurora-glass", "data-aurora-panel-glass", "data-aurora-ring",
+    "data-aurora-caret", "data-aurora-rainbow-text", "data-aurora-particle-color",
+    "data-aurora-enhanced-effects",
   ];
   const LOCAL_MARKERS = {
     searchBand: "data-dream-search-band",
@@ -25,6 +28,8 @@
   const PAYLOAD_REVISION = __AURORA_SKIN_PAYLOAD_REVISION_JSON__;
   const THEME = themeConfig && typeof themeConfig === "object" ? themeConfig : {};
   const ART = THEME.art && typeof THEME.art === "object" ? THEME.art : {};
+  const EFFECTS = THEME.effects || {};
+  const TEXT_EFFECT_TUNING = {"maxTrailLength":72,"trailOpacity":0.86,"trailDuration":220,"particleDuration":380,"fadeStep":110};
   const VISUAL = THEME.visual && typeof THEME.visual === "object" ? THEME.visual : {};
   const ART_METADATA = THEME.artMetadata && typeof THEME.artMetadata === "object"
     ? THEME.artMetadata : null;
@@ -40,7 +45,7 @@
     "--dream-art-focus-x", "--dream-art-focus-y", "--dream-art-position",
     "--aurora-skin-focus-x", "--aurora-skin-focus-y", "--aurora-skin-art-position",
     "--aurora-skin-project-prefix", "--aurora-skin-project-label",
-    "--aurora-skin-art",
+    "--aurora-skin-art", "--aurora-glass-blur", "--aurora-rainbow-strength",
   ];
   const selectorByKey = new Map(SELECTOR_CONTRACT.selectors.map((entry) => [entry.key, entry]));
   const stableTestidSelector = (testid) => SELECTOR_CONTRACT.stableTestids?.includes(testid)
@@ -546,7 +551,16 @@
     const shell = resolvedShell();
     setAttribute(root, "data-aurora-skin", "active");
     setAttribute(root, SHELL_ATTR, shell);
-    setStyleProperty(root, "--aurora-skin-art", `url("${artUrl}")`);
+    setStyleProperty(root, "--aurora-skin-art", EFFECTS.wallpaper === false ? "none" : 'url("' + artUrl + '")');
+    setAttribute(root, "data-aurora-glass", EFFECTS.glass === false ? "off" : "on");
+    setAttribute(root, "data-aurora-panel-glass", EFFECTS.panelGlass === false ? "off" : "on");
+    setAttribute(root, "data-aurora-ring", EFFECTS.threadRing || "soft");
+    setAttribute(root, "data-aurora-caret", EFFECTS.inputCaret ? "on" : "off");
+    setAttribute(root, "data-aurora-rainbow-text", EFFECTS.rainbowText ? "on" : "off");
+    setAttribute(root, "data-aurora-particle-color", EFFECTS.particlesColor || "theme");
+    if (TEXT_EFFECT_TUNING) setAttribute(root, "data-aurora-enhanced-effects", "true");
+    setStyleProperty(root, "--aurora-glass-blur", (EFFECTS.glassBlur ?? 14) + "px");
+    setStyleProperty(root, "--aurora-rainbow-strength", (EFFECTS.rainbowStrength ?? 70) + "%");
     applyTheme(root, shell);
     applyArtMetadata(root);
     return shell;
@@ -568,19 +582,21 @@
     try { return [...document.querySelectorAll(selector)]; } catch { return []; }
   };
 
-  const queryOne = (selector) => {
-    // 新版保留隐藏路由；仅在低频路由协调时检查可见性，不扫描整棵 DOM。
-    return queryAll(selector).find((node) => {
-      if (typeof node.checkVisibility === "function") {
-        return node.checkVisibility({ visibilityProperty: true });
-      }
-      for (let current = node; current; current = current.parentElement) {
-        const style = getComputedStyle(current);
-        if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse") return false;
-      }
-      return true;
-    }) || null;
+  const isVisible = (node) => {
+    if (typeof node.checkVisibility === "function") {
+      return node.checkVisibility({ visibilityProperty: true });
+    }
+    for (let current = node; current; current = current.parentElement) {
+      const style = getComputedStyle(current);
+      if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse") return false;
+    }
+    return true;
   };
+
+  // 含隐藏路由的版本只对候选节点检查可见性。
+  const queryOne = (selector) => queryAll(selector).find(isVisible) || null;
+  const textEffects = typeof installTextEffects === "function"
+    ? installTextEffects(EFFECTS, selectorByKey, isVisible, TEXT_EFFECT_TUNING) : null;
 
   const selectorNode = (key) => {
     const selector = selectorByKey.get(key)?.selector;
@@ -729,6 +745,9 @@
       setAttribute(root, "data-dream-shell-present", semanticParts.has("main") ? "true" : "false");
     }
     refreshLocalMarkers(scope.baseState);
+    const main = semanticParts.get("main");
+    textEffects?.bind(scope.baseState === "home" || scope.baseState === "thread"
+      ? main || null : null);
     const state = window[STATE_KEY];
     if (state?.installToken === installToken) state.scope = scope;
     return scope;
@@ -747,6 +766,7 @@
     const state = window[STATE_KEY];
     if (state?.installToken !== installToken) return false;
     window[DISABLED_KEY] = true;
+    textEffects?.dispose();
     const root = document.documentElement;
     for (const name of ROOT_ATTRS) root?.removeAttribute(name);
     for (const attribute of [...(root?.attributes || [])]) {
@@ -829,6 +849,7 @@
     ? window.navigation : null;
   const navigationHandler = navigationApi ? () => {
     metrics.navigationEvents += 1;
+    textEffects?.reset();
     navigationGeneration += 1;
     const generation = navigationGeneration;
     for (const timer of navigationRetryTimers) clearTimeout(timer);

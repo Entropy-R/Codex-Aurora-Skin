@@ -126,6 +126,39 @@ exit 1
     const afterFailure = await fetch(`${base}/api/bootstrap`, { headers });
     assert.equal((await afterFailure.json()).ok, true);
   }
+  const themeApi = base + "/api/themes/preset-red-white-abstract";
+  const patch = (route, value) => fetch(themeApi + route, {
+    method: "PATCH",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(value),
+  });
+  assert.equal(payload.themes[0].effects.wallpaper, true);
+  assert.equal(payload.themes[0].effects.streamCursor, false);
+  const [appearance, effectSettings] = await Promise.all([
+    patch("/visual", { mode: "dark", brightness: 1.05 }),
+    patch("/effects", { effects: { threadRing: "rainbow", wallpaper: false, streamCursor: true } }),
+  ]);
+  assert.equal(appearance.status, 200);
+  assert.equal(effectSettings.status, 200);
+  assert.equal((await effectSettings.json()).pending, true);
+  const readActiveTheme = async () =>
+    JSON.parse(await fs.readFile(path.join(stateRoot, "active-theme", "theme.json"), "utf8"));
+  const configured = await readActiveTheme();
+  assert.equal(configured.visual.dark.brightness, 1.05);
+  assert.equal(configured.effects.threadRing, "rainbow");
+  assert.equal(configured.effects.wallpaper, false);
+  const badEffect = await patch("/effects", { effects: { wallpaper: "false", streamCursor: false } });
+  assert.equal(badEffect.status, 400);
+  assert.deepEqual(await readActiveTheme(), configured);
+  assert.equal((await patch("/effects", { reset: true })).status, 200);
+  const resetEffects = await readActiveTheme();
+  assert.equal(resetEffects.effects.wallpaper, true);
+  assert.equal(resetEffects.effects.streamCursor, false);
+  assert.deepEqual(resetEffects.visual, configured.visual);
+  assert.equal((await patch("/effects", { effects: { streamCursor: true } })).status, 200);
+  assert.equal((await patch("/visual", { mode: "dark", reset: true })).status, 200);
+  assert.equal((await readActiveTheme()).effects.streamCursor, true);
+
   const form = new FormData();
   form.append("name", "接口导入主题");
   form.append("image", new Blob([await fs.readFile(path.join(

@@ -230,3 +230,23 @@ main {
   .section-heading, .theme-title-row, .editor-actions { align-items: stretch; flex-direction: column; }
   .theme-grid { grid-template-columns: 1fr; }
 }
+
+.effects {
+  margin: 16px 0;
+  border-block: 1px solid var(--line);
+  padding: 12px 0;
+}
+
+.effects summary { cursor: pointer; font-weight: 600; }
+.effects fieldset { border: 0; margin: 12px 0 0; padding: 0; min-width: 0; }
+
+.effect-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+}
+
+.effect-row input[type="number"] { width: 5em; }
+.effects button { margin-top: 8px; }

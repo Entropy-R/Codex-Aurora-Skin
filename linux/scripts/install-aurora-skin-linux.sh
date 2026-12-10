@@ -36,13 +36,15 @@ cp "$PLATFORM_ROOT/VERSION" "$STAGING_ROOT/VERSION"
 cp "$PLATFORM_ROOT/scripts/"*.sh "$PLATFORM_ROOT/scripts/injector.mjs" "$STAGING_ROOT/scripts/"
 cp "$SHARED_ROOT/manager/server.mjs" "$SHARED_ROOT/manager/theme-store.mjs" \
   "$SHARED_ROOT/manager/image-metadata.mjs" \
+  "$SHARED_ROOT/manager/effects-config.mjs" \
   "$SHARED_ROOT/manager/heartbeat-lease.mjs" "$STAGING_ROOT/manager/"
 cp "$SHARED_ROOT/manager/web/index.html" "$SHARED_ROOT/manager/web/styles.css" \
   "$SHARED_ROOT/manager/web/app.js" "$SHARED_ROOT/manager/web/api-client.mjs" \
   "$STAGING_ROOT/manager/web/"
 cp -a "$SHARED_ROOT/library" "$STAGING_ROOT/library"
 cp "$ASSETS_ROOT/aurora-skin.css" "$ASSETS_ROOT/renderer-inject.js" \
-  "$ASSETS_ROOT/selectors.json" "$STAGING_ROOT/assets/"
+  "$ASSETS_ROOT/selectors.json" "$ASSETS_ROOT/effects-config.mjs" \
+  "$ASSETS_ROOT/effects.js" "$STAGING_ROOT/assets/"
 if [ -f "$SHARED_ROOT/macos/scripts/injector.mjs" ]; then
   INJECTOR_SOURCE="$SHARED_ROOT/macos/scripts/injector.mjs"
   IMAGE_METADATA_SOURCE="$SHARED_ROOT/macos/scripts/image-metadata.mjs"
@@ -60,7 +62,8 @@ for required in \
   VERSION scripts/common-linux.sh scripts/launch-manager-linux.sh \
   scripts/start-aurora-skin-linux.sh scripts/restore-aurora-skin-linux.sh \
   scripts/injector.mjs vendor/injector.mjs vendor/image-metadata.mjs assets/aurora-skin.css \
-  assets/renderer-inject.js assets/selectors.json manager/server.mjs \
+  assets/renderer-inject.js assets/selectors.json assets/effects-config.mjs assets/effects.js \
+  manager/server.mjs manager/effects-config.mjs \
   library/catalog.json; do
   [ -f "$STAGING_ROOT/$required" ] || fail "暂存引擎不完整：$required"
 done

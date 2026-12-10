@@ -67,6 +67,10 @@ MOUNTED_APP="$MOUNT/Codex Aurora Skin.app"
   || { printf 'Mounted app is missing license notices.\n' >&2; exit 1; }
 [ -f "$MOUNTED_APP/Contents/Resources/engine/library/preset-red-white-abstract/theme.json" ] \
   || { printf 'Mounted app is missing the public release preset.\n' >&2; exit 1; }
+for required in assets/effects.js assets/effects-config.mjs manager/effects-config.mjs; do
+  [ -s "$MOUNTED_APP/Contents/Resources/engine/$required" ] \
+    || { printf 'Mounted runtime is missing effect resources: %s\n' "$required" >&2; exit 1; }
+done
 for excluded in build-client-release.sh build-dmg.sh build-menubar-app.sh build-release.sh \
   generate-app-icon.sh install-menubar-macos.sh prepare-standalone-docs.sh; do
   [ ! -e "$MOUNTED_APP/Contents/Resources/engine/scripts/$excluded" ] \

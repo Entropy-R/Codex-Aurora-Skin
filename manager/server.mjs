@@ -9,6 +9,7 @@ import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { ThemeStore, VISUAL_LIMITS } from "./theme-store.mjs";
+import { EFFECT_LIMITS } from "./effects-config.mjs";
 import { HeartbeatLease } from "./heartbeat-lease.mjs";
 
 const execFileAsync = promisify(execFile);
@@ -73,6 +74,14 @@ const heartbeatLease = new HeartbeatLease({
 });
 let shuttingDown = false;
 let server;
+let pendingMutation = Promise.resolve();
+
+function serializeMutation(work) {
+  const result = pendingMutation.then(work);
+  // 回滚完成后再读取覆盖配置，避免并行请求被旧快照覆盖。
+  pendingMutation = result.catch(() => {});
+  return result;
+}
 
 async function readJson(file, fallback = null) {
   try {
@@ -307,6 +316,7 @@ async function routeApi(request, response, url) {
       activeThemeId: await store.activeThemeId(),
       session: await sessionStatus(),
       visualLimits: VISUAL_LIMITS,
+      effectLimits: EFFECT_LIMITS,
     });
   }
   const assetMatch = /^\/api\/themes\/([^/]+)\/(thumbnail|background)$/.exec(url.pathname);
@@ -344,6 +354,25 @@ async function routeApi(request, response, url) {
     try {
       const result = await verifyActive();
       return sendJson(response, 200, { ok: true, id, visual: update.visual, ...result });
+    } catch (error) {
+      await store.restoreOverrides(update.previous, id);
+      throw error;
+    }
+  }
+  const effectMatch = /^\/api\/themes\/([^/]+)\/effects$/.exec(url.pathname);
+  if (request.method === "PATCH" && effectMatch) {
+    const id = decodeURIComponent(effectMatch[1]);
+    const body = await readRequestJson(request);
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+        (body.reset !== true && (!body.effects || Object.hasOwn(body, "reset"))) ||
+        (body.reset === true && Object.hasOwn(body, "effects"))) {
+      throw new Error("请提供新的效果设置或请求恢复默认效果");
+    }
+    const update = await store.updateEffects(id, body.effects, body.reset === true);
+    try {
+      const result = id === await store.activeThemeId()
+        ? await verifyActive() : { applied: false, pending: true };
+      return sendJson(response, 200, { ok: true, id, effects: update.effects, ...result });
     } catch (error) {
       await store.restoreOverrides(update.previous, id);
       throw error;
@@ -405,7 +434,10 @@ server = http.createServer(async (request, response) => {
     const url = new URL(request.url || "/", `http://127.0.0.1:${port}`);
     if (url.pathname.startsWith("/api/")) {
       if (!authenticated(request)) return sendError(response, 401, new Error("管理器令牌无效"));
-      return await routeApi(request, response, url);
+      if (request.method === "GET" || url.pathname === "/api/heartbeat") {
+        return await routeApi(request, response, url);
+      }
+      return await serializeMutation(() => routeApi(request, response, url));
     }
     if (request.method !== "GET") return sendError(response, 405, new Error("请求方法不受支持"));
     if (url.pathname === "/" || url.pathname === "/index.html") {

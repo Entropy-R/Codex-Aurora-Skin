@@ -15,6 +15,7 @@ runtime/*
 !runtime/
 !runtime/aurora-skin.css
 !runtime/renderer-inject.js
+!runtime/effects.js
 
 # local agent context
 AGENTS.md
