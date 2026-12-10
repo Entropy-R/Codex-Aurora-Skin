@@ -28,7 +28,7 @@ const elements = Object.fromEntries([
   "active-badge", "theme-source", "theme-name", "user-actions", "rename-theme",
   "delete-theme", "brightness", "brightness-value", "overlay", "overlay-value",
   "surface", "surface-value",
-  "reset-visual", "apply-theme", "import-file", "toast",
+  "reset-visual", "apply-theme", "import-file", "toast", "effect-settings", "reset-effects",
 ].map((id) => [id, document.getElementById(id)]));
 
 function toast(message, error = false) {
@@ -45,6 +45,7 @@ async function api(path, options = {}) {
 
 function setBusy(busy) {
   state.busy = busy;
+  elements["effect-settings"].disabled = busy;
   for (const element of document.querySelectorAll("button, .import-button input")) {
     element.disabled = busy;
   }
@@ -74,6 +75,7 @@ function updatePreview() {
   const surface = Number(elements.surface.value || visual.surfaceOpacity);
   elements.overlay.min = state.mode === "light" ? "0.32" : "0";
   elements.surface.min = state.mode === "light" ? "0.60" : "0.20";
+  elements["preview-image"].hidden = !theme.effects.wallpaper;
   elements["preview-image"].style.filter = `brightness(${brightness})`;
   elements["preview-overlay"].style.backgroundColor = state.mode === "light" ? "#fff" : "#000";
   elements["preview-overlay"].style.opacity = String(overlay);
@@ -100,6 +102,7 @@ async function renderEditor() {
   elements.brightness.value = visual.brightness;
   elements.overlay.value = visual.overlayOpacity;
   elements.surface.value = visual.surfaceOpacity;
+  renderEffects(theme);
   elements["preview-image"].src = await authorizedImage(theme.previewUrl);
   elements["preview-image"].alt = `${theme.name} 背景预览`;
   updatePreview();
@@ -206,6 +209,42 @@ async function commitVisual(reset = false) {
     }
   }, () => successMessage);
 }
+
+function renderEffects(theme) {
+  for (const control of elements["effect-settings"].querySelectorAll("[name]")) {
+    const value = theme.effects[control.name];
+    if (control.type === "number") {
+      const { min, max } = state.bootstrap.effectLimits[control.name];
+      control.min = min;
+      control.max = max;
+    }
+    if (control.type === "checkbox") control.checked = value;
+    else control.value = value;
+  }
+}
+
+async function commitEffects(change) {
+  const theme = selectedTheme();
+  if (!theme) return;
+  let message = change.reset ? "已恢复默认效果。" : "视觉效果已应用。";
+  await action(async () => {
+    const result = await api(`/api/themes/${encodeURIComponent(theme.id)}/effects`, {
+      method: "PATCH",
+      body: JSON.stringify(change),
+    });
+    if (result.pending) message = "效果已保存，主题会话应用后生效。";
+  }, () => message);
+  if (selectedTheme()) renderEffects(selectedTheme());
+}
+
+elements["effect-settings"].addEventListener("change", (event) => {
+  const control = event.target;
+  if (!control.name || !control.reportValidity()) return;
+  const value = control.type === "checkbox" ? control.checked
+    : control.type === "number" ? control.valueAsNumber : control.value;
+  commitEffects({ effects: { [control.name]: value } });
+});
+elements["reset-effects"].addEventListener("click", () => commitEffects({ reset: true }));
 
 for (const tab of document.querySelectorAll(".mode-tab")) {
   tab.addEventListener("click", async () => {

@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { classifyImage, MAX_IMAGE_BYTES } from "./image-metadata.mjs";
+import { normalizeEffects } from "./effects-config.mjs";
 
 export const VISUAL_LIMITS = Object.freeze({
   brightness: Object.freeze({ min: 0.35, max: 1.2, fallback: 0.9 }),
@@ -126,6 +127,7 @@ function normalizedTheme(raw, directoryId) {
     appearance: "auto",
     art: normalizeArt(raw.art),
     visual: normalizeVisual(raw.visual),
+    effects: normalizeEffects(raw.effects),
   };
 }
 
@@ -303,6 +305,7 @@ export class ThemeStore {
       source: pack.source,
       visual: normalizeVisual(override, pack.theme.visual),
       defaults: pack.theme.visual,
+      effects: normalizeEffects(override?.effects, pack.theme.effects),
       art: pack.theme.art,
       metadata: pack.metadata,
       license,
@@ -333,6 +336,7 @@ export class ThemeStore {
       schemaVersion: 2,
       appearance: "auto",
       visual: normalizeVisual(overrides.themes[pack.theme.id], pack.theme.visual),
+      effects: normalizeEffects(overrides.themes[pack.theme.id]?.effects, pack.theme.effects),
     };
   }
 
@@ -383,10 +387,27 @@ export class ThemeStore {
         mode,
       ),
     };
-    overrides.themes[id] = current;
+    overrides.themes[id] = { ...overrides.themes[id], ...current };
     await writeJsonAtomic(this.overridesPath, overrides);
     if (await this.activeThemeId() === id) await this.applyTheme(id);
     return { visual: current, previous };
+  }
+
+  async updateEffects(id, values, reset = false) {
+    const pack = await this.resolveTheme(id);
+    const overrides = await this.#readOverrides();
+    const previous = clone(overrides);
+    const current = normalizeEffects(overrides.themes[id]?.effects, pack.theme.effects);
+    const effects = reset ? pack.theme.effects : normalizeEffects(values, current);
+    overrides.themes[id] = { ...overrides.themes[id], effects };
+    await writeJsonAtomic(this.overridesPath, overrides);
+    try {
+      if (await this.activeThemeId() === id) await this.applyTheme(id);
+    } catch (error) {
+      await writeJsonAtomic(this.overridesPath, previous);
+      throw error;
+    }
+    return { effects, previous };
   }
 
   async restoreOverrides(snapshot, id) {
@@ -401,7 +422,7 @@ export class ThemeStore {
     const previous = clone(overrides);
     const current = normalizeVisual(overrides.themes[id], pack.theme.visual);
     current[mode] = clone(pack.theme.visual[mode]);
-    overrides.themes[id] = current;
+    overrides.themes[id] = { ...overrides.themes[id], ...current };
     await writeJsonAtomic(this.overridesPath, overrides);
     if (await this.activeThemeId() === id) await this.applyTheme(id);
     return { visual: current, previous };

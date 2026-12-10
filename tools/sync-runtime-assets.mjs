@@ -47,7 +47,7 @@ function compileSelectorTokens(source, sourceName) {
   return compiled;
 }
 
-function compileRuntime(source) {
+function compileRuntime(source, platform) {
   const token = "__AURORA_SKIN_SELECTORS_JSON__";
   const occurrences = source.split(token).length - 1;
   if (occurrences !== 1) {
@@ -65,12 +65,34 @@ function compileRuntime(source) {
     })),
     stableTestids: Array.isArray(contract.stableTestids) ? [...contract.stableTestids] : [],
   };
-  return source.replace(token, JSON.stringify(runtimeContract));
+  // Windows 的活动页使用 display: contents，文字动效需要绑定有布局框的主区。
+  const effectRoot = platform === "windows" ? "main || null"
+    : 'main?.closest?.("[data-app-shell-active-page]") || main || null';
+  const textEffectTuning = platform === "windows" ? JSON.stringify({
+    maxTrailLength: 72,
+    trailOpacity: .86,
+    trailDuration: 220,
+    particleDuration: 380,
+    fadeStep: 110,
+  }) : "undefined";
+  return source.replace(token, JSON.stringify(runtimeContract))
+    .replace("__AURORA_TEXT_EFFECT_ROOT__", effectRoot)
+    .replace("__AURORA_TEXT_EFFECT_TUNING__", textEffectTuning);
 }
 
 const sourceCss = await fs.readFile(path.join(projectRoot, "runtime", "aurora-skin.css"), "utf8");
 const sourceRuntime = await fs.readFile(path.join(projectRoot, "runtime", "renderer-inject.js"), "utf8");
+const effectsSource = await fs.readFile(path.join(projectRoot, "runtime", "effects.js"), "utf8");
+const effectConfig = await fs.readFile(path.join(projectRoot, "manager", "effects-config.mjs"), "utf8");
 const outputs = [
+  {
+    content: effectsSource,
+    paths: ["macos/assets/effects.js", "windows/assets/effects.js"],
+  },
+  {
+    content: effectConfig,
+    paths: ["macos/assets/effects-config.mjs", "windows/assets/effects-config.mjs"],
+  },
   {
     // The injector runs from a packaged platform tree, so stage the same
     // contract beside the renderer assets while keeping tools/selectors.json
@@ -82,10 +104,10 @@ const outputs = [
     content: compileSelectorTokens(sourceCss, "runtime/aurora-skin.css"),
     paths: ["macos/assets/aurora-skin.css", "windows/assets/aurora-skin.css"],
   },
-  {
-    content: compileRuntime(sourceRuntime),
-    paths: ["macos/assets/renderer-inject.js", "windows/assets/renderer-inject.js"],
-  },
+  ...["macos", "windows"].map((platform) => ({
+    content: compileRuntime(sourceRuntime, platform),
+    paths: [platform + "/assets/renderer-inject.js"],
+  })),
 ];
 
 let mismatches = 0;

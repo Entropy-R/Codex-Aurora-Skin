@@ -300,7 +300,18 @@ export async function runRendererRuntimeTest(assetRoot) {
   assert.match(css, /\[data-dream-search-band="true"\]/);
 
   const modern = makeFixture({ modernHome: true });
+  const windows = path.basename(path.dirname(path.resolve(assetRoot))) === "windows";
+  if (windows) {
+    // display: contents 的活动页没有布局框，但其聊天主区可以绘制。
+    modern.activePage.checkVisibility = () => false;
+    modern.context.installTextEffects = () => ({
+      bind(node) { assert.equal(node, modern.shellMain); },
+      dispose() {},
+      reset() {},
+    });
+  }
   vm.runInNewContext(modern.payloadFor(), modern.context);
+  assert.equal(modern.attrs.get("data-aurora-enhanced-effects"), windows ? "true" : undefined);
   assert.equal(modern.attrs.get("data-dream-route"), "home", "Codex 26.1117 的首页可不渲染图标和 role=main。");
   assert.equal(modern.window.__CODEX_AURORA_SKIN_STATE__.scope.level, "L1");
   const activePageObserver = modern.observers.find((observer) => observer.target === modern.activePage);
@@ -519,6 +530,24 @@ export async function runRendererRuntimeTest(assetRoot) {
   assert.equal(explicit.rootStyle.values.size, 0);
   assert.equal(explicit.window.__CODEX_AURORA_SKIN_STATE__, undefined);
   assert.deepEqual(explicit.revoked, ["blob:fixture-1", "blob:fixture-2"]);
+
+  const effects = makeFixture({ nativeAppearance: "light" });
+  vm.runInNewContext(effects.payloadFor({
+    effects: { wallpaper: false, panelGlass: false, glass: false, threadRing: "rainbow", inputCaret: true, rainbowText: true },
+  }), effects.context);
+  assert.equal(effects.rootStyle.getPropertyValue("--aurora-skin-art"), "none");
+  assert.equal(effects.attrs.get("data-aurora-panel-glass"), "off");
+  assert.equal(effects.attrs.get("data-aurora-glass"), "off");
+  assert.equal(effects.attrs.get("data-aurora-ring"), "rainbow");
+  assert.equal(effects.attrs.get("data-aurora-caret"), "on");
+  assert.equal(effects.attrs.get("data-aurora-rainbow-text"), "on");
+  vm.runInNewContext(effects.payloadFor(), effects.context);
+  assert.match(effects.rootStyle.getPropertyValue("--aurora-skin-art"), /^url\(/);
+  assert.equal(effects.attrs.get("data-aurora-ring"), "soft");
+  assert.equal(effects.attrs.get("data-aurora-rainbow-text"), "off");
+  assert.equal(effects.window.__CODEX_AURORA_SKIN_STATE__.cleanup(), true);
+  assert.equal(effects.attrs.size, 0);
+  assert.equal(effects.rootStyle.values.size, 0);
 
   const fallback = makeFixture({ nativeAppearance: "dark", adopted: false });
   vm.runInNewContext(fallback.payloadFor(), fallback.context);

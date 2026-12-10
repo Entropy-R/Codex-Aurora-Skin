@@ -4,7 +4,7 @@ English | [简体中文](./README.md)
 
 Codex Aurora Skin is an unofficial theme manager for the Codex workspace in the
 ChatGPT desktop app on Windows, macOS, and Linux. It injects background styling
-through a loopback-only CDP session. It does not modify the Codex application,
+and optional visual effects through a loopback-only CDP session. It does not modify the Codex application,
 account data, model configuration, plugins, or tasks.
 
 > This project is not affiliated with, sponsored by, or endorsed by OpenAI.
@@ -13,8 +13,8 @@ account data, model configuration, plugins, or tasks.
 
 ## Screenshots
 
-The theme affects the background layer and interface surfaces without applying
-image filters to text, buttons, icons, or native controls.
+Themes provide separate controls for backgrounds, panels, and optional effects
+for replies, conversations, and typing.
 
 ![Codex Aurora Skin theme manager](./docs/images/screenshot-theme-manager.png)
 
@@ -121,6 +121,16 @@ safe minimums of `0.32` and `0.60` respectively for text contrast. Image control
 only the background layer, while surface strength changes panel and code-block
 translucency without filtering text or icons. Themes always use `appearance: auto` and
 follow the official Codex light/dark appearance.
+
+Expand **Visual effects** (视觉效果) to customize glass, conversation rings,
+reply colors, cursors, trails, fading and particles for the selected theme.
+You can adjust popup blur and the reply gradient intensity separately.
+The Windows preview makes rings and the AI output cursor bolder and enlarges
+typing particles. Pressing Home or End draws a short trail near the new
+caret position.
+Turning off wallpaper hides the image while retaining its settings. The effects
+reset and the background reset are separate controls. Reduced-motion mode keeps
+the cursor and ring static.
 
 ## Security boundary
 
