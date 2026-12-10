@@ -904,6 +904,14 @@ html[data-aurora-skin="active"][data-aurora-panel-glass="off"] {
   --aurora-composer-filter: none;
 }
 
+/* Windows 上实时状态扫光和图标条带重绘时，可能在磨砂输入框上留下竖缝。
+   保留状态提示和入场动画，只停掉触发重绘的循环动画。 */
+html[data-aurora-skin="active"][data-aurora-enhanced-effects="true"][data-aurora-panel-glass="on"][data-dream-route="thread"]
+  [data-live-response-surface] [data-shimmer-visibility-root][role="status"]
+  :is([class*="cadencedShimmerSweep-"], [class*="cadencedShimmerHighlight-"], [class*="strip-"]) {
+  animation-name: none !important;
+}
+
 @property --aurora-ring-angle {
   syntax: "<angle>";
   inherits: false;
@@ -940,21 +948,46 @@ html[data-aurora-skin="active"][data-aurora-caret="on"]
   caret-color: var(--ds-accent) !important;
 }
 
+html[data-aurora-skin="active"][data-aurora-enhanced-effects="true"][data-aurora-caret="off"]
+  __DREAM_SELECTOR_COMPOSER_EDITOR__ {
+  caret-color: auto !important;
+}
+
 @supports (background-clip: text) {
-  html[data-aurora-skin="active"][data-aurora-rainbow-text="on"]
-    __DREAM_SELECTOR_ASSISTANT_PROSE__:not([data-aurora-revealing])
-    :is(p, h1, h2, h3, li):not(pre *, [role="button"] *, blockquote *) {
-    background-image: linear-gradient(110deg,
+  html[data-aurora-skin="active"][data-aurora-rainbow-text="on"] __DREAM_SELECTOR_ASSISTANT_PROSE__ {
+    --aurora-reply-gradient: linear-gradient(110deg,
       color-mix(in srgb, var(--aurora-rainbow-rose) var(--aurora-rainbow-strength), var(--ds-text)),
       color-mix(in srgb, var(--aurora-rainbow-gold) var(--aurora-rainbow-strength), var(--ds-text)),
       color-mix(in srgb, var(--aurora-rainbow-aqua) var(--aurora-rainbow-strength), var(--ds-text)),
       color-mix(in srgb, var(--aurora-rainbow-violet) var(--aurora-rainbow-strength), var(--ds-text)));
+  }
+  html[data-aurora-skin="active"][data-aurora-rainbow-text="on"]
+    __DREAM_SELECTOR_ASSISTANT_PROSE__:not([data-aurora-revealing])
+    :is(p, h1, h2, h3, li):not(pre *, [role="button"] *, blockquote *) {
+    background-image: var(--aurora-reply-gradient);
     background-clip: text;
     -webkit-text-fill-color: transparent;
   }
   html[data-aurora-skin="active"][data-aurora-rainbow-text="on"] __DREAM_SELECTOR_ASSISTANT_PROSE__
     :is(a, code, pre, button, [role="button"], [data-markdown-copy], mark, blockquote) {
     -webkit-text-fill-color: currentColor;
+  }
+
+  /* 第二层保留原有的行内代码底色和表格单元格背景。 */
+  html[data-aurora-skin="active"][data-aurora-rainbow-text="on"][data-aurora-enhanced-effects="true"]
+    __DREAM_SELECTOR_ASSISTANT_PROSE__:not([data-aurora-revealing])
+    :is(th, td, h4, h5, h6, blockquote p, blockquote li, a[href], code, [data-markdown-copy="inline-code"]):not(
+      pre *, [data-markdown-copy="code-block"] *, button *, [role="button"] *, [data-markdown-copy="exclude"] *) {
+    background-image: var(--aurora-reply-gradient), linear-gradient(transparent, transparent);
+    background-clip: text, padding-box;
+    -webkit-text-fill-color: transparent;
+  }
+
+  html[data-aurora-skin="active"][data-aurora-rainbow-text="on"][data-aurora-enhanced-effects="true"]
+    __DREAM_SELECTOR_ASSISTANT_PROSE__:not([data-aurora-revealing])
+    a[href]:not(pre *, [data-markdown-copy="code-block"] *, button *, [role="button"] *, [data-markdown-copy="exclude"] *) {
+    text-decoration-line: underline;
+    text-underline-offset: .16em;
   }
 }
 
