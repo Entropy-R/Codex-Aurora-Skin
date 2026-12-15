@@ -180,17 +180,41 @@ exit 1
   });
   assert.equal(imported.status, 201);
   const importedId = (await imported.json()).id;
+  const importedApi = `${base}/api/themes/${importedId}`;
 
-  const renamed = await fetch(`${base}/api/themes/${importedId}`, {
+  // 预览另一张图片时读取同一套设置，修改后立即写入正在使用的主题。
+  const list = async () => (await (await fetch(`${base}/api/bootstrap`, { headers })).json()).themes;
+  const beforeSwitch = await readActiveTheme();
+  assert.deepEqual((await list()).find(({ id }) => id === importedId).effects, beforeSwitch.effects);
+  const updatedEffects = await fetch(`${importedApi}/effects`, {
+    method: "PATCH",
+    headers,
+    body: JSON.stringify({ effects: { rainbowText: true, rainbowStrength: 92 } }),
+  });
+  assert.equal(updatedEffects.status, 200);
+  const { effects } = await updatedEffects.json();
+  assert.equal(effects.streamCursor, true);
+  assert.equal(effects.rainbowText, true);
+  assert.equal(effects.rainbowStrength, 92);
+  assert.deepEqual(await readActiveTheme(), { ...beforeSwitch, effects });
+
+  const applied = await fetch(`${importedApi}/apply`, { method: "POST", headers });
+  assert.equal(applied.status, 200);
+  const switched = await readActiveTheme();
+  assert.equal(switched.id, importedId);
+  assert.deepEqual(switched.effects, effects);
+
+  const renamed = await fetch(importedApi, {
     method: "PATCH",
     headers: { ...headers, "Content-Type": "application/json" },
     body: JSON.stringify({ name: "接口重命名主题" }),
   });
   assert.equal(renamed.status, 200);
-  const deleted = await fetch(`${base}/api/themes/${importedId}`, {
+  const deleted = await fetch(importedApi, {
     method: "DELETE",
     headers: { ...headers, "Content-Type": "application/json" },
     body: JSON.stringify({ confirm: true }),
   });
   assert.equal(deleted.status, 200);
+  assert.deepEqual(await readActiveTheme(), { ...beforeSwitch, effects });
 });

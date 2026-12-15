@@ -211,7 +211,18 @@ export class ThemeStore {
       throw new Error("内置主题目录不安全");
     }
     this.catalog = await this.#readCatalog();
-    if (!(await exists(path.join(this.activeRoot, "theme.json")))) {
+    const activeManifest = path.join(this.activeRoot, "theme.json");
+    const hasActiveTheme = await exists(activeManifest);
+    const overrides = await this.#readOverrides();
+    if (overrides.effects === undefined) {
+      // 首次使用共享效果时沿用当前画面的设置，避免升级时再次重置。
+      const active = hasActiveTheme ? JSON.parse(await fs.readFile(activeManifest, "utf8")) : null;
+      overrides.effects = normalizeEffects(
+        active?.effects ?? overrides.themes[active?.id ?? DEFAULT_THEME_ID]?.effects,
+      );
+      await writeJsonAtomic(this.overridesPath, overrides);
+    }
+    if (!hasActiveTheme) {
       await this.applyTheme(DEFAULT_THEME_ID);
     }
     return this;
@@ -295,7 +306,8 @@ export class ThemeStore {
       }
     }
     const activeId = await this.activeThemeId();
-    return themes.map((theme) => ({ ...theme, active: theme.id === activeId }));
+    const effects = normalizeEffects(overrides.effects);
+    return themes.map((theme) => ({ ...theme, effects, active: theme.id === activeId }));
   }
 
   #publicTheme(pack, override, license = null) {
@@ -305,7 +317,6 @@ export class ThemeStore {
       source: pack.source,
       visual: normalizeVisual(override, pack.theme.visual),
       defaults: pack.theme.visual,
-      effects: normalizeEffects(override?.effects, pack.theme.effects),
       art: pack.theme.art,
       metadata: pack.metadata,
       license,
@@ -336,7 +347,7 @@ export class ThemeStore {
       schemaVersion: 2,
       appearance: "auto",
       visual: normalizeVisual(overrides.themes[pack.theme.id], pack.theme.visual),
-      effects: normalizeEffects(overrides.themes[pack.theme.id]?.effects, pack.theme.effects),
+      effects: normalizeEffects(overrides.effects),
     };
   }
 
@@ -394,20 +405,21 @@ export class ThemeStore {
   }
 
   async updateEffects(id, values, reset = false) {
-    const pack = await this.resolveTheme(id);
+    await this.resolveTheme(id);
+    const activeId = await this.activeThemeId();
     const overrides = await this.#readOverrides();
     const previous = clone(overrides);
-    const current = normalizeEffects(overrides.themes[id]?.effects, pack.theme.effects);
-    const effects = reset ? pack.theme.effects : normalizeEffects(values, current);
-    overrides.themes[id] = { ...overrides.themes[id], effects };
+    const current = normalizeEffects(overrides.effects);
+    const effects = reset ? normalizeEffects() : normalizeEffects(values, current);
+    overrides.effects = effects;
     await writeJsonAtomic(this.overridesPath, overrides);
     try {
-      if (await this.activeThemeId() === id) await this.applyTheme(id);
+      if (activeId) await this.applyTheme(activeId);
     } catch (error) {
       await writeJsonAtomic(this.overridesPath, previous);
       throw error;
     }
-    return { effects, previous };
+    return { effects, previous, activeId };
   }
 
   async restoreOverrides(snapshot, id) {

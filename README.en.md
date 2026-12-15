@@ -123,7 +123,7 @@ translucency without filtering text or icons. Themes always use `appearance: aut
 follow the official Codex light/dark appearance.
 
 Expand **Visual effects** (视觉效果) to customize glass, conversation rings,
-reply colors, cursors, trails, fading and particles for the selected theme.
+reply colors, cursors, trails, fading and particles across all theme images.
 You can adjust popup blur and the reply gradient intensity separately.
 The Windows preview makes rings and the AI output cursor bolder and enlarges
 typing particles. Pressing Home or End draws a short trail near the new

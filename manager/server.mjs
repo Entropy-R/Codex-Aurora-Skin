@@ -370,11 +370,11 @@ async function routeApi(request, response, url) {
     }
     const update = await store.updateEffects(id, body.effects, body.reset === true);
     try {
-      const result = id === await store.activeThemeId()
+      const result = update.activeId
         ? await verifyActive() : { applied: false, pending: true };
       return sendJson(response, 200, { ok: true, id, effects: update.effects, ...result });
     } catch (error) {
-      await store.restoreOverrides(update.previous, id);
+      await store.restoreOverrides(update.previous, update.activeId);
       throw error;
     }
   }
