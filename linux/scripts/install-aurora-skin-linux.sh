@@ -18,6 +18,16 @@ if [ -f "$STATE_PATH" ]; then
   fail "检测到现有主题会话；升级前请先执行恢复官方外观。"
 fi
 
+# 旧管理器会继续提供旧 API，却从替换后的目录读取新版网页。
+MANAGER_SESSION="$STATE_ROOT/manager-session.json"
+if [ -f "$MANAGER_SESSION" ]; then
+  manager_pid="$(state_field pid "$MANAGER_SESSION")"
+  if [[ "$manager_pid" =~ ^[1-9][0-9]*$ ]] && [ -r "/proc/$manager_pid/cmdline" ] &&
+    grep -Fzxq -- "$INSTALL_ROOT/manager/server.mjs" "/proc/$manager_pid/cmdline"; then
+    fail "主题管理器仍在运行，请关闭管理页面并等待管理器退出后再升级。"
+  fi
+fi
+
 SOURCE_LINK="$(find "$PLATFORM_ROOT/scripts" "$SHARED_ROOT/manager" \
   "$SHARED_ROOT/library" "$ASSETS_ROOT" -type l -print -quit 2>/dev/null || true)"
 [ -z "$SOURCE_LINK" ] || fail "安装源包含符号链接，拒绝部署：$SOURCE_LINK"
@@ -91,7 +101,7 @@ write_launcher_script() {
 }
 
 write_desktop_entry() {
-  local target="$1" name="$2" executable="$3"
+  local target="$1" name="$2" executable="$3" no_display="$4"
   if [ -e "$target" ] && ! grep -Fq 'CodexAuroraSkin launcher' "$target" 2>/dev/null; then
     fail "拒绝覆盖无关桌面入口：$target"
   fi
@@ -100,6 +110,7 @@ write_desktop_entry() {
     '[Desktop Entry]' \
     'Type=Application' \
     "Name=$name" \
+    "NoDisplay=$no_display" \
     'Comment=管理 Codex Aurora Skin 本地主题' \
     "Exec=\"$executable\"" \
     'Icon=preferences-desktop-theme' \
@@ -117,9 +128,9 @@ if [ "$CREATE_LAUNCHERS" = "true" ]; then
   write_launcher_script "$BIN_DIR/codex-aurora-skin-restore" \
     "$INSTALL_ROOT/scripts/restore-aurora-skin-linux.sh"
   write_desktop_entry "$APPLICATIONS_DIR/codex-aurora-skin.desktop" \
-    'Codex Aurora Skin' "$BIN_DIR/codex-aurora-skin"
+    'Codex Aurora Skin' "$BIN_DIR/codex-aurora-skin" false
   write_desktop_entry "$APPLICATIONS_DIR/codex-aurora-skin-restore.desktop" \
-    'Codex Aurora Skin - 恢复官方外观' "$BIN_DIR/codex-aurora-skin-restore"
+    'Codex Aurora Skin - 恢复官方外观' "$BIN_DIR/codex-aurora-skin-restore" true
   command -v update-desktop-database >/dev/null 2>&1 \
     && update-desktop-database "$APPLICATIONS_DIR" >/dev/null 2>&1 || true
 fi

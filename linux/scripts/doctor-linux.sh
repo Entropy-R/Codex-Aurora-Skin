@@ -27,6 +27,9 @@ PORT=9341
 [ -f "$STATE_PATH" ] && PORT="$(state_field port)"
 LIVE="false"
 if [ -f "$STATE_PATH" ] && verified_cdp_endpoint "$PORT"; then
+  recorded_injector_matches "$(state_field injectorPid)" "$(state_field injectorStartedAt)" \
+    "$(state_field nodePath)" "$(state_field injectorPath)" "$PORT" \
+    || fail "主题注入器已退出或身份不符，请重新启用主题。"
   "$NODE" "$INJECTOR" --verify --port "$PORT" --theme-dir "$THEME_DIR" \
     --timeout-ms 12000 >/dev/null
   LIVE="true"

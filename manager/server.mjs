@@ -203,6 +203,15 @@ async function sessionStatus() {
         .exec(String(version.webSocketDebuggerUrl || ""))?.[1];
       if (id !== state.browserId) throw new Error();
     }
+    if (options.platform === "linux") {
+      // 页面可在监听进程退出后继续显示皮肤，此时无法热更新。
+      await execFileAsync("/bin/bash", [
+        "-c", 'source "$1" && shift && recorded_injector_matches "$@"',
+        "check-injector", path.join(path.dirname(options.startScript), "common-linux.sh"),
+        String(state.injectorPid), String(state.injectorStartedAt),
+        options.nodePath, options.injectorPath, String(port),
+      ], { timeout: 2000 });
+    }
     return {
       active: state.session ? state.session === "active" : true,
       state: state.session || "active",

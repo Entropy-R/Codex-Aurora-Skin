@@ -218,3 +218,52 @@ exit 1
   assert.equal(deleted.status, 200);
   assert.deepEqual(await readActiveTheme(), { ...beforeSwitch, effects });
 });
+
+test("Linux 页面仍能响应时，已退出的注入器不能算作活动会话", {
+  skip: process.platform !== "linux",
+}, async (t) => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "aurora-linux-session-"));
+  const scripts = path.join(repositoryRoot, "linux", "scripts");
+  const cdp = http.createServer((_request, response) => {
+    response.end(JSON.stringify({
+      webSocketDebuggerUrl: `ws://127.0.0.1:${cdp.address().port}/devtools/browser/test`,
+    }));
+  });
+  await new Promise((resolve) => cdp.listen(0, "127.0.0.1", resolve));
+  const port = cdp.address().port;
+  const injector = path.join(root, "injector.mjs");
+  await fs.writeFile(injector, "setInterval(() => {}, 1000);");
+  const watcher = spawn(process.execPath, [injector, "--watch", "--port", String(port)]);
+  const manager = spawn(process.execPath, [
+    path.join(managerRoot, "server.mjs"), "--platform", "linux",
+    "--engine-root", repositoryRoot, "--state-root", root,
+    "--active-root", path.join(root, "theme"), "--injector", injector,
+    "--start", path.join(scripts, "start-aurora-skin-linux.sh"),
+    "--restore", path.join(scripts, "restore-aurora-skin-linux.sh"),
+  ]);
+  t.after(async () => {
+    watcher.kill();
+    manager.kill();
+    cdp.close();
+    await fs.rm(root, { recursive: true, force: true });
+  });
+  const url = new URL(await waitForUrl(manager));
+  const stat = await fs.readFile(`/proc/${watcher.pid}/stat`, "utf8");
+  await fs.writeFile(path.join(root, "state.json"), JSON.stringify({
+    port, browserId: "test", session: "active", injectorPid: watcher.pid,
+    injectorStartedAt: stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19],
+    injectorPath: injector, nodePath: process.execPath,
+  }));
+  const status = async () => {
+    const response = await fetch(new URL("/api/bootstrap", url), {
+      headers: { Authorization: `Bearer ${url.searchParams.get("bootstrap")}` },
+    });
+    return (await response.json()).session;
+  };
+  assert.equal((await status()).active, true);
+  await new Promise((resolve) => {
+    watcher.once("exit", resolve);
+    watcher.kill();
+  });
+  assert.equal((await status()).state, "stale");
+});

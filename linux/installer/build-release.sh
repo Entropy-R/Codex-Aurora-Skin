@@ -24,7 +24,8 @@ printf 'built=%s\n' "$TAR_PATH"
 if command -v dpkg-deb >/dev/null 2>&1; then
   DEB_ROOT="$BUILD_ROOT/deb"
   mkdir -p "$DEB_ROOT/DEBIAN" "$DEB_ROOT/opt" "$DEB_ROOT/usr/share/applications"
-  cp "$SCRIPT_DIR/debian/control" "$DEB_ROOT/DEBIAN/control"
+  sed "s/^Version: @VERSION@$/Version: $VERSION/" "$SCRIPT_DIR/debian/control" \
+    > "$DEB_ROOT/DEBIAN/control"
   cp -a "$RUNTIME_ROOT" "$DEB_ROOT/opt/codex-aurora-skin"
   cp "$SCRIPT_DIR/debian/"*.desktop "$DEB_ROOT/usr/share/applications/"
   chmod 755 "$DEB_ROOT" "$DEB_ROOT/DEBIAN" "$DEB_ROOT/opt" \
