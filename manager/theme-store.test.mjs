@@ -55,6 +55,49 @@ test("初始化离线目录并应用 v2 浅暗参数", async (t) => {
   });
 });
 
+test("热更新失败时可恢复旧的特效配置、背景参数和活动主题", async (t) => {
+  const { store, stateRoot } = await fixture(t);
+  await store.updateVisual(DEFAULT_THEME_ID, "light", { brightness: 1.04 });
+  const manifest = path.join(stateRoot, "active-theme", "theme.json");
+  const previousTheme = await fs.readFile(manifest, "utf8");
+  const update = await store.updateEffects(DEFAULT_THEME_ID, { wallpaper: false, streamCursor: true });
+  assert.equal(update.effects.wallpaper, false);
+  assert.equal(JSON.parse(await fs.readFile(manifest, "utf8")).effects.streamCursor, true);
+  await store.restoreOverrides(update.previous, DEFAULT_THEME_ID);
+  assert.equal(await fs.readFile(manifest, "utf8"), previousTheme);
+});
+
+test("首次使用共享效果时沿用活动主题，重启后继续使用共享值", async (t) => {
+  const { store, stateRoot } = await fixture(t);
+  const { effects } = await store.updateEffects(DEFAULT_THEME_ID, {
+    rainbowText: true,
+    rainbowStrength: 92,
+    inputTrail: true,
+  });
+  const legacyThemes = {
+    [DEFAULT_THEME_ID]: { light: { brightness: 1.03 }, effects },
+    "legacy-other": { effects: { rainbowText: false } },
+  };
+  await fs.writeFile(store.overridesPath, JSON.stringify({ schemaVersion: 1, themes: legacyThemes }));
+
+  const reopen = () => new ThemeStore({
+    engineRoot: repositoryRoot,
+    stateRoot,
+    activeRoot: store.activeRoot,
+  }).initialize();
+  const migrated = await reopen();
+  const [theme] = await migrated.listThemes();
+  assert.deepEqual(theme.effects, effects);
+  assert.equal(theme.visual.light.brightness, 1.03);
+  const stored = JSON.parse(await fs.readFile(store.overridesPath, "utf8"));
+  assert.deepEqual(stored.themes, legacyThemes);
+  assert.deepEqual(stored.effects, effects);
+
+  const updated = await migrated.updateEffects(DEFAULT_THEME_ID, { rainbowStrength: 85 });
+  const reopened = await reopen();
+  assert.deepEqual((await reopened.listThemes())[0].effects, updated.effects);
+});
+
 test("拒绝越界参数，导入用户主题后可重命名并安全删除", async (t) => {
   const { store } = await fixture(t);
   await assert.rejects(

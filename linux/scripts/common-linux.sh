@@ -306,13 +306,13 @@ launch_chatgpt_normally() {
 }
 
 state_field() {
-  local key="$1"
-  [ -f "$STATE_PATH" ] || return 1
+  local key="$1" file="${2:-$STATE_PATH}"
+  [ -f "$file" ] || return 1
   "$NODE" -e '
     const fs = require("node:fs");
     const value = JSON.parse(fs.readFileSync(process.argv[1], "utf8"))[process.argv[2]];
     if (value !== undefined && value !== null) process.stdout.write(String(value));
-  ' "$STATE_PATH" "$key"
+  ' "$file" "$key"
 }
 
 write_state() {
@@ -369,6 +369,7 @@ mark_state_active() {
 recorded_injector_matches() {
   local pid="$1" expected_start="$2" expected_node="$3" expected_injector="$4" expected_port="$5"
   local actual_start command_line
+  [[ "$pid" =~ ^[1-9][0-9]*$ ]] || return 1
   [ -r "/proc/$pid/cmdline" ] || return 1
   process_executable_matches_path "$pid" "$expected_node" || return 1
   actual_start="$(process_start_ticks "$pid")"
@@ -409,8 +410,9 @@ launch_injector_daemon() {
   local port="$1" pid
   : > "$INJECTOR_LOG"
   : > "$INJECTOR_ERROR_LOG"
-  nohup "$NODE" "$INJECTOR" --watch --port "$port" --theme-dir "$THEME_DIR" \
-    >>"$INJECTOR_LOG" 2>>"$INJECTOR_ERROR_LOG" &
+  # 独立会话避免启动器退出时连同进程组一起终止监听。
+  setsid "$NODE" "$INJECTOR" --watch --port "$port" --theme-dir "$THEME_DIR" \
+    </dev/null >>"$INJECTOR_LOG" 2>>"$INJECTOR_ERROR_LOG" &
   pid="$!"
   sleep 0.2
   [ -d "/proc/$pid" ] || fail "注入器未能启动，请查看 $INJECTOR_ERROR_LOG"

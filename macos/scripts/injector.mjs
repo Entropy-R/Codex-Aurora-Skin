@@ -4,7 +4,7 @@ import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { promisify } from "node:util";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { readImageMetadata } from "./image-metadata.mjs";
 
 const execFileAsync = promisify(execFile);
@@ -15,6 +15,9 @@ const here = path.dirname(scriptPath);
 const root = process.env.CODEX_AURORA_SKIN_ASSETS_ROOT
   ? path.resolve(process.env.CODEX_AURORA_SKIN_ASSETS_ROOT, "..")
   : path.resolve(here, "..");
+const { normalizeEffects } = await import(
+  pathToFileURL(path.join(root, "assets", "effects-config.mjs")).href
+);
 const SELECTOR_CONTRACT = JSON.parse(await fs.readFile(
   path.join(root, "assets", "selectors.json"), "utf8",
 ));
@@ -597,6 +600,7 @@ async function loadTheme(themeDir) {
     },
     // Lite 只跟随 Codex 官方浅暗外观，不再写入或固定 config.toml。
     appearance: "auto",
+    effects: normalizeEffects(raw.effects),
     visual: {
       light: visualMode("light", { brightness: 0.9, overlayOpacity: 0.32, surfaceOpacity: 0.65 }),
       dark: visualMode("dark", { brightness: 0.62, overlayOpacity: 0.28, surfaceOpacity: 0.78 }),
@@ -654,13 +658,14 @@ async function loadStaticPayloadAssets() {
     staticPayloadAssets = Promise.all([
       fs.readFile(path.join(root, "assets", "aurora-skin.css"), "utf8"),
       fs.readFile(path.join(root, "assets", "renderer-inject.js"), "utf8"),
+      fs.readFile(path.join(root, "assets", "effects.js"), "utf8"),
     ]).catch((error) => {
       staticPayloadAssets = null;
       throw error;
     });
   }
-  const [css, template] = await staticPayloadAssets;
-  return { css, template, cacheHit };
+  const [css, template, textEffects] = await staticPayloadAssets;
+  return { css, template, textEffects, cacheHit };
 }
 
 function invalidateStaticPayloadAssets() {
@@ -673,7 +678,7 @@ async function loadPayload(themeDir) {
     loadStaticPayloadAssets(),
     loadTheme(themeDir),
   ]);
-  const { css, template } = staticAssets;
+  const { css, template, textEffects } = staticAssets;
   const { art, extension, theme } = loaded;
   const styleRevision = createHash("sha256").update(css).digest("hex").slice(0, 20);
   const artMetadata = readImageMetadata(art, extension);
@@ -690,16 +695,18 @@ async function loadPayload(themeDir) {
     .update(SKIN_VERSION)
     .update(css)
     .update(template)
+    .update(textEffects)
     .update(JSON.stringify(theme))
     .digest("hex")
     .slice(0, 20);
-  const payload = template
+  const renderer = template
     .replace("__AURORA_SKIN_CSS_JSON__", JSON.stringify(css))
     .replace("__AURORA_SKIN_ART_JSON__", JSON.stringify(artDataUrl))
     .replace("__AURORA_SKIN_THEME_JSON__", JSON.stringify(theme))
     .replace("__AURORA_SKIN_VERSION_JSON__", JSON.stringify(SKIN_VERSION))
     .replace("__AURORA_SKIN_STYLE_REVISION_JSON__", JSON.stringify(styleRevision))
     .replace("__AURORA_SKIN_PAYLOAD_REVISION_JSON__", JSON.stringify(revision));
+  const payload = "(() => {\n" + textEffects + "\nreturn (" + renderer + ");\n})()";
   return {
     imageBytes: art.length,
     payload,
@@ -887,10 +894,10 @@ async function removeFromSession(session) {
     if (cleaned) return true;
     const root = document.documentElement;
     for (const attribute of [...(root?.attributes || [])]) {
-      if (attribute.name.startsWith('data-dream-')) root.removeAttribute(attribute.name);
+      if (/^data-(?:dream|aurora)-/.test(attribute.name)) root.removeAttribute(attribute.name);
     }
     for (const property of [...(root?.style || [])]) {
-      if (property.startsWith('--dream-') || property.startsWith('--ds-')) {
+      if (/^--(?:dream|ds|aurora)-/.test(property)) {
         root.style.removeProperty(property);
       }
     }
@@ -902,6 +909,10 @@ async function removeFromSession(session) {
     delete window.__CODEX_AURORA_SKIN_STYLE_SHEETS__;
     try { if (state?.artUrl) URL.revokeObjectURL(state.artUrl); } catch {}
     document.getElementById('codex-aurora-skin-style')?.remove();
+    document.querySelectorAll('[data-aurora-text-effects]').forEach((node) => node.remove());
+    document.querySelectorAll('[data-aurora-revealing]').forEach((node) =>
+      node.removeAttribute('data-aurora-revealing'));
+    globalThis.CSS?.highlights?.delete('aurora-new-text');
     delete window.__CODEX_AURORA_SKIN_STATE__;
     return true;
   })()`);
@@ -911,14 +922,16 @@ async function verifyRemovedSession(session) {
   return session.evaluate(`(() => {
     const root = document.documentElement;
     const hasAttributes = [...root.attributes].some((attribute) =>
-      attribute.name.startsWith('data-dream-'));
+      /^data-(?:dream|aurora)-/.test(attribute.name));
     const hasVariables = [...root.style].some((property) =>
-      property.startsWith('--dream-') || property.startsWith('--ds-'));
+      /^--(?:dream|ds|aurora)-/.test(property));
     const sheets = window.__CODEX_AURORA_SKIN_STYLE_SHEETS__;
     const hasSheets = Boolean(sheets?.size && 'adoptedStyleSheets' in document &&
       [...document.adoptedStyleSheets].some((sheet) => sheets.has(sheet)));
     return !hasAttributes && !hasVariables && !hasSheets &&
       !document.getElementById('codex-aurora-skin-style') &&
+      !document.querySelector('[data-aurora-text-effects], [data-aurora-revealing]') &&
+      !globalThis.CSS?.highlights?.has('aurora-new-text') &&
       !window.__CODEX_AURORA_SKIN_STATE__;
   })()`);
 }
@@ -1282,7 +1295,7 @@ function watchPayloadSources(themeDir, onDirty) {
       watcher = watchFs(directory, { persistent: false }, (_event, filename) => {
         const name = filename ? String(filename) : "";
         const staticChanged = directory === assetsRoot &&
-          (!name || name === "aurora-skin.css" || name === "renderer-inject.js");
+          (!name || ["aurora-skin.css", "renderer-inject.js", "effects.js"].includes(name));
         if (kind === "static" && !staticChanged) return;
         if (kind === "theme-parent" && name && !name.startsWith(themeBasename)) return;
         onDirty({ staticChanged });

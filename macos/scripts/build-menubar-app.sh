@@ -125,6 +125,7 @@ actual_public_preset_theme_sha256="$(LC_ALL=C /usr/bin/shasum -a 256 \
 for relative in \
   image-metadata.mjs \
   heartbeat-lease.mjs \
+  effects-config.mjs \
   server.mjs \
   theme-store.mjs \
   web/api-client.mjs \

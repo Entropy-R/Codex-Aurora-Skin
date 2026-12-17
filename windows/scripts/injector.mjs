@@ -1,12 +1,15 @@
 import fs from "node:fs/promises";
 import { createHash } from "node:crypto";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { readImageMetadata } from "./image-metadata.mjs";
 
 const scriptPath = fileURLToPath(import.meta.url);
 const here = path.dirname(scriptPath);
 const root = path.resolve(here, "..");
+const { normalizeEffects } = await import(
+  pathToFileURL(path.join(root, "assets", "effects-config.mjs")).href
+);
 const SELECTOR_CONTRACT = JSON.parse(await fs.readFile(
   path.join(root, "assets", "selectors.json"), "utf8",
 ));
@@ -590,6 +593,7 @@ async function loadTheme(themeDir) {
     colors,
     palette: {},
     visual: normalizedVisual(raw.visual),
+    effects: normalizeEffects(raw.effects),
   };
   if (paletteAccent) theme.palette.accent = paletteAccent;
   const imageStat = await fs.stat(realImagePath);
@@ -624,9 +628,10 @@ async function loadTheme(themeDir) {
 
 async function loadPayload(themeDir = path.join(root, "assets"), candidateTheme = null) {
   const loadedTheme = candidateTheme ?? await loadTheme(themeDir);
-  const [css, template] = await Promise.all([
+  const [css, template, textEffects] = await Promise.all([
     fs.readFile(path.join(root, "assets", "aurora-skin.css"), "utf8"),
     fs.readFile(path.join(root, "assets", "renderer-inject.js"), "utf8"),
+    fs.readFile(path.join(root, "assets", "effects.js"), "utf8"),
   ]);
   const extension = path.extname(loadedTheme.imagePath).toLowerCase();
   const mime = extension === ".jpg" || extension === ".jpeg" ? "image/jpeg"
@@ -639,16 +644,18 @@ async function loadPayload(themeDir = path.join(root, "assets"), candidateTheme 
     .update(SKIN_VERSION)
     .update(css)
     .update(template)
+    .update(textEffects)
     .update(JSON.stringify(loadedTheme.theme))
     .digest("hex")
     .slice(0, 20);
-  const payload = template
+  const renderer = template
     .replace("__AURORA_SKIN_CSS_JSON__", JSON.stringify(css))
     .replace("__AURORA_SKIN_ART_JSON__", JSON.stringify(artDataUrl))
     .replace("__AURORA_SKIN_THEME_JSON__", JSON.stringify(loadedTheme.theme))
     .replace("__AURORA_SKIN_VERSION_JSON__", JSON.stringify(SKIN_VERSION))
     .replace("__AURORA_SKIN_STYLE_REVISION_JSON__", JSON.stringify(styleRevision))
     .replace("__AURORA_SKIN_PAYLOAD_REVISION_JSON__", JSON.stringify(revision));
+  const payload = "(() => {\n" + textEffects + "\nreturn (" + renderer + ");\n})()";
   const { imageBytes: _imageBytes, ...themeState } = loadedTheme;
   return { ...themeState, payload, revision };
 }
@@ -985,10 +992,10 @@ async function removeFromSession(session) {
     if (cleaned) return true;
     const root = document.documentElement;
     for (const attribute of [...(root?.attributes || [])]) {
-      if (attribute.name.startsWith('data-dream-')) root.removeAttribute(attribute.name);
+      if (/^data-(?:dream|aurora)-/.test(attribute.name)) root.removeAttribute(attribute.name);
     }
     for (const property of [...(root?.style || [])]) {
-      if (property.startsWith('--dream-') || property.startsWith('--ds-')) {
+      if (/^--(?:dream|ds|aurora)-/.test(property)) {
         root.style.removeProperty(property);
       }
     }
@@ -1000,6 +1007,10 @@ async function removeFromSession(session) {
     delete window.__CODEX_AURORA_SKIN_STYLE_SHEETS__;
     try { if (state?.artUrl) URL.revokeObjectURL(state.artUrl); } catch {}
     document.getElementById('codex-aurora-skin-style')?.remove();
+    document.querySelectorAll('[data-aurora-text-effects]').forEach((node) => node.remove());
+    document.querySelectorAll('[data-aurora-revealing]').forEach((node) =>
+      node.removeAttribute('data-aurora-revealing'));
+    globalThis.CSS?.highlights?.delete('aurora-new-text');
     delete window.__CODEX_AURORA_SKIN_STATE__;
     return true;
   })()`);
@@ -1009,14 +1020,16 @@ async function verifyRemovedSession(session) {
   return session.evaluate(`(() => {
     const root = document.documentElement;
     const hasAttributes = [...root.attributes].some((attribute) =>
-      attribute.name.startsWith('data-dream-'));
+      /^data-(?:dream|aurora)-/.test(attribute.name));
     const hasVariables = [...root.style].some((property) =>
-      property.startsWith('--dream-') || property.startsWith('--ds-'));
+      /^--(?:dream|ds|aurora)-/.test(property));
     const sheets = window.__CODEX_AURORA_SKIN_STYLE_SHEETS__;
     const hasSheets = Boolean(sheets?.size && 'adoptedStyleSheets' in document &&
       [...document.adoptedStyleSheets].some((sheet) => sheets.has(sheet)));
     return !hasAttributes && !hasVariables && !hasSheets &&
       !document.getElementById('codex-aurora-skin-style') &&
+      !document.querySelector('[data-aurora-text-effects], [data-aurora-revealing]') &&
+      !globalThis.CSS?.highlights?.has('aurora-new-text') &&
       !window.__CODEX_AURORA_SKIN_STATE__;
   })()`);
 }
