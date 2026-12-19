@@ -910,11 +910,18 @@ try {
     throw 'An invalid packaged-app application ID was accepted.'
   }
   $fakeManifest.Package.Applications.Application[1].Id = 'App'
-  $fakeManifest.Package.Applications.Application += [pscustomobject]@{ Id = 'Duplicate'; Executable = 'app\ChatGPT.exe' }
+  $fakeManifest.Package.Applications.Application = @(
+    [pscustomobject]@{ Id = 'Skydive'; Executable = 'app/ChatGPT.exe' }
+  ) + $fakeManifest.Package.Applications.Application
+  $dualEntryInstall = ConvertTo-AuroraSkinCodexInstall -Package $fakePackage -Manifest $fakeManifest
+  if ($null -eq $dualEntryInstall -or $dualEntryInstall.AppUserModelId -cne $fakeInstall.AppUserModelId) {
+    throw 'The Skydive entry prevented selection of the registered Codex App entry.'
+  }
+  $fakeManifest.Package.Applications.Application += [pscustomobject]@{ Id = 'App'; Executable = 'app\ChatGPT.exe' }
   if ($null -ne (ConvertTo-AuroraSkinCodexInstall -Package $fakePackage -Manifest $fakeManifest)) {
     throw 'An ambiguous packaged-app manifest was accepted.'
   }
-  $fakeManifest.Package.Applications.Application = @($fakeManifest.Package.Applications.Application[0..1])
+  $fakeManifest.Package.Applications.Application = @($fakeManifest.Package.Applications.Application[0..2])
   $fakePackage.SignatureKind = 'Developer'
   if ($null -ne (ConvertTo-AuroraSkinCodexInstall -Package $fakePackage -Manifest $fakeManifest)) {
     throw 'A non-Store Appx package was accepted as official Codex.'

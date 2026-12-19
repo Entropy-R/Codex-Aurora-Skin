@@ -53,6 +53,7 @@
 | `BUG-WIN-002` | Windows | P2 | 已完成 | `v1.0.1` 候选 | 升级安装时自动隐藏程序目录选择页 |
 | `BUG-WIN-003` | Windows | P1 | 已完成 | `v1.0.4` 候选 | Codex 更新后丢失 CDP 参数导致主题启动超时 |
 | `BUG-WIN-005` | Windows | P1 | 已完成 | `v1.0.5` | Codex 26.1117 新建对话主区壁纸缺失，顶栏校验失配 |
+| `BUG-WIN-006` | Windows | P1 | 已完成 | `v1.0.5` 候选 | Codex 26.1215 的双入口清单阻止主题启动 |
 | `BUG-ALL-002` | 共用 | P1 | 已完成 | `v1.0.1` 候选 | Codex 26.810 更换 shell/header/composer 结构后主题失效且验证器误报成功 |
 | `BUG-MAC-001` | macOS | P1 | 已完成 | `v1.0.1` 候选 | 休眠超过心跳超时后，管理器在唤醒时退出 |
 | `BUG-MAC-002` | macOS | P1 | 已完成 | `v1.0.1` 候选 | CDP 重连期间过早报告“未通过显示校验” |
@@ -258,6 +259,15 @@
   以及 Fedora 环境中的 RPM 二进制构建和安装验收。
 
 ## 已完成归档
+
+### BUG-WIN-006：Codex 26.1215 的双入口清单阻止主题启动
+
+- 证据：Microsoft Store `26.1215.5372.0` 清单中的 `App` 和 `Skydive` 都指向
+  `app/ChatGPT.exe`，按可执行文件筛选会命中两个入口并拒绝该包。
+- 修复：选择唯一的 `App` 入口，保留 Store 包和路径校验，拒绝重复主入口。
+- 验收：Windows PowerShell 5.1 和 PowerShell 7 的回归与安装器静态检查通过，
+  本机注册的 `26.1215.5372.0` 解析为开始菜单的 `App`，Setup.exe 构建通过。
+- 修复分支：`codex/fix/BUG-WIN-006-codex-store-entry`。
 
 ### BUG-WIN-005：Codex 26.1117 新建对话壁纸与启动校验
 
