@@ -190,6 +190,12 @@ html[data-aurora-skin="active"][data-dream-art-wide="true"][data-dream-shell-pre
   background: transparent !important;
 }
 
+/* 26.1218 将主区底色改由底板的 ::before 绘制，透明化元素本身已不足。 */
+html[data-aurora-skin="active"][data-dream-art-wide="true"][data-dream-shell-present="true"][data-dream-route="home"] [data-app-shell-surface-backing="true"]::before,
+html[data-aurora-skin="active"][data-dream-art-wide="true"][data-dream-shell-present="true"][data-dream-route="thread"]:is([data-dream-task-mode="ambient"], [data-dream-task-mode="banner"]) [data-app-shell-surface-backing="true"]::before {
+  background: transparent !important;
+}
+
 html[data-aurora-skin="active"] __DREAM_SELECTOR_LEFT_PANEL__ {
   background:
     linear-gradient(180deg,
