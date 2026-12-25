@@ -8,20 +8,19 @@ Codex Aurora Skin 是面向 Windows、macOS 与 Linux 的非官方 Codex 桌面�
 
 > 本项目与 OpenAI 无隶属、赞助或背书关系。
 
-![Codex Aurora Skin 雪景主题效果](./docs/images/screenshot-windows-snow-public.png)
+[![Codex Aurora Skin 雪景主题效果](./docs/images/screenshot-windows-snow-public.png)](https://github.com/Entropy-R/Codex-Aurora-Skin/releases/download/demo-videos/Aurora-Skin-Preview.mp4)
+
+[▶ 30 秒短片](https://github.com/Entropy-R/Codex-Aurora-Skin/releases/download/demo-videos/Aurora-Skin-Preview.mp4) · [90 秒完整演示](https://github.com/Entropy-R/Codex-Aurora-Skin/releases/download/demo-videos/Aurora-Skin-V3.mp4)
 
 ## 效果展示
 
-在主题管理器的「视觉效果」中，可以分别启用整窗壁纸、侧栏和输入框磨砂、
-菜单与弹窗毛玻璃、会话光环、彩虹回复字，以及光标、拖尾、淡入和粒子。
-浮层模糊和回复渐变强度可单独调节，设置随主题保存。
-
-Windows 候选版加粗了会话光环和 AI 光标，放大了打字粒子。
-输入光标按 Home 或 End 跳转时，拖尾会在目标位置附近短暂出现。
+在「视觉效果」里可开启侧栏磨砂、菜单毛玻璃、会话光环和回复渐变，
+也可以为打字和 AI 回复添加光标、拖尾和粒子。切换壁纸时会保留这些设置。
 
 ![Codex Aurora Skin 主题管理器](./docs/images/screenshot-theme-manager.png)
 
-> 截图中的用户导入图片仅用于演示，不包含在仓库或安装包中。
+> 视频展示 Windows 版，包含模拟会话。部分特效在 v1.0.4 中尚不可用。
+> 演示用的自定义壁纸不随安装包分发。
 
 ## 下载与安装
 
@@ -33,19 +32,11 @@ Windows 候选版加粗了会话光环和 AI 光标，放大了打字粒子。
 - Linux 预览版：`CodexAuroraSkin-v*-linux.tar.gz`、`.deb` 或 `.rpm`
 - 校验文件：`SHA256SUMS.txt`
 
-不同版本包含的公开构件可能不同，请以对应 Release 的 Assets 列表为准。Linux
-安装包发布在
-[Linux v1.0.2 预览版](https://github.com/Entropy-R/Codex-Aurora-Skin/releases/tag/linux-v1.0.2)；
-也可以按下文从源码安装。Linux 包尚未完成全部受支持发行版和 ARM64 实机验收，
-因此当前作为预览版提供。
+Linux 安装包见 [Linux v1.0.2 预览版](https://github.com/Entropy-R/Codex-Aurora-Skin/releases/tag/linux-v1.0.2)，
+也可以[从源码安装](#linux-首次使用)。部分发行版和 ARM64 设备仍待实机验证。
 
-公开构件目前未使用商业代码签名。macOS App 使用 ad-hoc 签名且未经 Apple
-公证，首次打开时需要在“系统设置 → 隐私与安全性”中确认“仍要打开”。
-产品只在用户手动启动时运行，不创建登录启动项，也不会联网检查更新。
-
-`v1.0.3` 修复 Codex 26.1002 外层原生底色导致主题图片异常变暗的问题，并忽略
-隐藏路由副本，正确识别当前页面和输入框。它继续包含 `v1.0.2` 的引擎防降级、
-异常 CDP 会话清理，以及此前的结构兼容和休眠恢复修复。
+安装包未使用商业代码签名。macOS 应用使用 ad-hoc 签名，未经 Apple 公证。
+主题管理器需手动启动，不添加登录启动项，也不联网检查更新。
 
 ### macOS 首次使用
 
@@ -78,7 +69,7 @@ cd Codex-Aurora-Skin
 ~/.local/bin/codex-aurora-skin
 ```
 
-在管理器中点击“导入主题”可导入 PNG、JPEG 或 WebP 图片，选择主题并点击应用后，
+在管理器中点击“导入图片”可导入 PNG、JPEG 或 WebP 图片，选择主题并点击应用后，
 按提示允许重启 ChatGPT。用户主题默认保存在
 `~/.local/share/codex-aurora-skin/state/themes`。该目录中的每个子目录都是包含
 `theme.json`、背景图和缩略图的完整主题包，不应只把原始图片复制进去。
@@ -103,22 +94,19 @@ cd Codex-Aurora-Skin
 - 调整壁纸、面板磨砂、浮层毛玻璃、会话光环、彩虹回复字、光标、淡入、
   拖尾和粒子。所有主题图片共享效果设置，可独立恢复默认效果；
 - 应用、重命名或删除用户主题；
-- 明确确认后启动或重启 Codex 主题会话；
+- 确认后启动或重启 Codex 主题会话；
 - 恢复官方外观并关闭 CDP 会话。
 
-首版离线资源库包含原创“红白抽象”主题。内置主题只读，
+内置的“红白抽象”主题为只读。
 用户主题保存在平台状态目录，升级和默认卸载都会保留。
 
 亮度范围为 `0.35～1.20`。暗色模式的背景压暗范围为 `0～0.70`、界面底色强度
 范围为 `0.20～1.00`；浅色模式为保证文字对比度，安全下限分别是 `0.32` 和
 `0.60`。图片参数只作用于独立背景层，界面底色强度只改变面板与代码块底色
-透明度，不会连带改变文字、按钮、代码内容和原生控件。主题始终使用
-`appearance: auto`，
-跟随 Codex 官方浅色/暗色外观。
+透明度，不会连带改变文字、按钮、代码内容和原生控件。主题跟随 Codex 的浅色或暗色外观。
 
-展开主题编辑器的「视觉效果」可逐项调整。关掉壁纸会暂时隐藏背景图片，重新
-开启时继续使用原来的图片和参数。「恢复默认效果」会重置特效，背景调节和
-「恢复官方外观」各自使用原有入口。系统启用减少动态效果时，光标与光环以静态形式呈现。
+关闭壁纸会保留图片和参数。「恢复默认效果」只重置特效，「恢复主题默认值」只重置背景参数。
+开启系统的减少动态效果选项后，光标和光环保持静止。
 
 ## 安全边界
 
@@ -160,11 +148,6 @@ Linux 回归与构建：
 [Windows](./docs/install-windows.md)、[macOS](./docs/install-macos.md) 与
 [Linux](./docs/install-linux.md)。
 
-## 开发路线图
+## 开发文档
 
-Windows、macOS、Linux 和共用模块的 BUG 修复、优化与新增开发项统一维护在
-[开发路线图](./docs/ROADMAP.md)。后续工作以其中的优先级、目标版本和验收标准
-为依据。跨设备接续、版本集成分支和单问题修复分支的使用方式见
-[开发与分支流程](./docs/DEVELOPMENT_WORKFLOW.md)。切换到 Windows 电脑继续
-`v1.0.1` 时，可复制
-[Windows Codex 接续提示词](./docs/WINDOWS_V1.0.1_HANDOFF_PROMPT.md)。
+[开发路线图](./docs/ROADMAP.md) · [开发与分支流程](./docs/DEVELOPMENT_WORKFLOW.md)
