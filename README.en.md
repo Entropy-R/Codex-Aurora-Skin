@@ -9,17 +9,20 @@ account data, model configuration, plugins, or tasks.
 
 > This project is not affiliated with, sponsored by, or endorsed by OpenAI.
 
-![Codex Aurora Skin with a snowy background](./docs/images/screenshot-windows-snow-public.png)
+[![Codex Aurora Skin with a snowy background](./docs/images/screenshot-windows-snow-public.png)](https://github.com/Entropy-R/Codex-Aurora-Skin/releases/download/demo-videos/Aurora-Skin-Preview.mp4)
 
-## Screenshots
+[▶ 30-second preview](https://github.com/Entropy-R/Codex-Aurora-Skin/releases/download/demo-videos/Aurora-Skin-Preview.mp4) · [90-second demo](https://github.com/Entropy-R/Codex-Aurora-Skin/releases/download/demo-videos/Aurora-Skin-V3.mp4)
 
-Themes provide separate controls for backgrounds, panels, and optional effects
-for replies, conversations, and typing.
+## Visual effects
+
+Add frosted sidebars, translucent menus, conversation rings, and gradient replies.
+Cursors, trails, and particles can follow your typing or the assistant’s response.
+Switching wallpapers keeps your effects settings.
 
 ![Codex Aurora Skin theme manager](./docs/images/screenshot-theme-manager.png)
 
-> User-imported images shown in these screenshots are examples only. They are
-> not included in the repository or installer.
+> The videos show the Windows version with simulated conversations.
+> Some effects are unavailable in v1.0.4. The example wallpapers are not bundled.
 
 ## Downloads and installation
 
@@ -31,24 +34,12 @@ Download the public package for your platform from
 - Linux preview: `CodexAuroraSkin-v*-linux.tar.gz`, `.deb`, or `.rpm`
 - Checksums: `SHA256SUMS.txt`
 
-Public assets vary by release; use the Assets list of the selected release as
-the source of truth. Linux packages are available in the
-[Linux v1.0.2 preview](https://github.com/Entropy-R/Codex-Aurora-Skin/releases/tag/linux-v1.0.2).
-You can also install it from source as described below. The Linux packages are
-published as a preview because validation on every supported distribution and
-ARM64 hardware is not complete.
+Download the [Linux v1.0.2 preview](https://github.com/Entropy-R/Codex-Aurora-Skin/releases/tag/linux-v1.0.2)
+or [install from source](#first-use-on-linux). Testing on some distributions and ARM64 hardware is still pending.
 
-The public artifacts do not currently use commercial code signing. The macOS
-app has an ad-hoc signature and is not notarized by Apple, so its first launch
-requires explicit approval in System Settings > Privacy & Security. The product
-starts only when requested, does not create a login item, and does not check
-for updates online.
-
-Version `v1.0.3` removes the native outer background introduced in Codex 26.1002
-that darkened full-window wallpapers, and ignores retained hidden routes when
-detecting and verifying the active page. Existing brightness and opacity
-settings are preserved. It also retains the `v1.0.2` engine-upgrade and session
-cleanup fixes.
+The installers do not use commercial code signing. The macOS app has an ad-hoc
+signature and is not notarized by Apple. The manager starts manually and does
+not create a login item or check for updates online.
 
 ### First use on macOS
 
@@ -83,7 +74,7 @@ again, use the **Codex Aurora Skin** application menu entry or run:
 ~/.local/bin/codex-aurora-skin
 ```
 
-Use **Import theme** in the manager to import a PNG, JPEG, or WebP image. Select
+Use **Import image** (导入图片) in the manager to import a PNG, JPEG, or WebP image. Select
 a theme, apply it, and approve the ChatGPT restart when prompted. User themes
 are stored in `~/.local/share/codex-aurora-skin/state/themes` by default. Each
 subdirectory is a complete theme pack containing `theme.json`, a background,
@@ -122,12 +113,8 @@ only the background layer, while surface strength changes panel and code-block
 translucency without filtering text or icons. Themes always use `appearance: auto` and
 follow the official Codex light/dark appearance.
 
-Expand **Visual effects** (视觉效果) to customize glass, conversation rings,
-reply colors, cursors, trails, fading and particles across all theme images.
-You can adjust popup blur and the reply gradient intensity separately.
-The Windows preview makes rings and the AI output cursor bolder and enlarges
-typing particles. Pressing Home or End draws a short trail near the new
-caret position.
+Under **Visual effects** (视觉效果), adjust popup blur and reply gradient intensity independently.
+
 Turning off wallpaper hides the image while retaining its settings. The effects
 reset and the background reset are separate controls. Reduced-motion mode keeps
 the cursor and ring static.
@@ -149,11 +136,6 @@ See the [Windows](./docs/install-windows.md),
 [macOS](./docs/install-macos.md), and
 [Linux](./docs/install-linux.md) installation guides.
 
-## Development roadmap
+## Development
 
-Bug fixes, optimizations, and new development work for Windows, macOS, Linux,
-and shared modules are maintained in the unified
-[development roadmap](./docs/ROADMAP.md). Its priorities, target versions, and
-acceptance criteria define the follow-up work. Cross-device handoff and release
-integration branch rules are documented in the
-[development workflow](./docs/DEVELOPMENT_WORKFLOW.md).
+[Roadmap](./docs/ROADMAP.md) · [Development workflow](./docs/DEVELOPMENT_WORKFLOW.md)
