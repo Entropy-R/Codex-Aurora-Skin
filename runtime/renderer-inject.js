@@ -13,6 +13,9 @@
     "data-dream-art-wide", "data-dream-art-safe", "data-dream-task-mode",
     "data-dream-art-safe-area", "data-dream-art-task-mode", "data-dream-art-aspect",
     "data-dream-art-ready",
+    "data-aurora-glass", "data-aurora-panel-glass", "data-aurora-ring",
+    "data-aurora-caret", "data-aurora-rainbow-text", "data-aurora-particle-color",
+    "data-aurora-enhanced-effects",
   ];
   const LOCAL_MARKERS = {
     searchBand: "data-dream-search-band",
@@ -25,6 +28,8 @@
   const PAYLOAD_REVISION = __AURORA_SKIN_PAYLOAD_REVISION_JSON__;
   const THEME = themeConfig && typeof themeConfig === "object" ? themeConfig : {};
   const ART = THEME.art && typeof THEME.art === "object" ? THEME.art : {};
+  const EFFECTS = THEME.effects || {};
+  const TEXT_EFFECT_TUNING = __AURORA_TEXT_EFFECT_TUNING__;
   const VISUAL = THEME.visual && typeof THEME.visual === "object" ? THEME.visual : {};
   const ART_METADATA = THEME.artMetadata && typeof THEME.artMetadata === "object"
     ? THEME.artMetadata : null;
@@ -40,7 +45,7 @@
     "--dream-art-focus-x", "--dream-art-focus-y", "--dream-art-position",
     "--aurora-skin-focus-x", "--aurora-skin-focus-y", "--aurora-skin-art-position",
     "--aurora-skin-project-prefix", "--aurora-skin-project-label",
-    "--aurora-skin-art",
+    "--aurora-skin-art", "--aurora-glass-blur", "--aurora-rainbow-strength",
   ];
   const selectorByKey = new Map(SELECTOR_CONTRACT.selectors.map((entry) => [entry.key, entry]));
   const stableTestidSelector = (testid) => SELECTOR_CONTRACT.stableTestids?.includes(testid)
@@ -54,6 +59,8 @@
   let analysisTimer = null;
   let rootObserver = null;
   let bodyReadyHandler = null;
+  let activePageObserver = null;
+  let observedActivePage = null;
   let styleMode = null;
   let styleNode = null;
   let styleSheet = null;
@@ -544,7 +551,16 @@
     const shell = resolvedShell();
     setAttribute(root, "data-aurora-skin", "active");
     setAttribute(root, SHELL_ATTR, shell);
-    setStyleProperty(root, "--aurora-skin-art", `url("${artUrl}")`);
+    setStyleProperty(root, "--aurora-skin-art", EFFECTS.wallpaper === false ? "none" : 'url("' + artUrl + '")');
+    setAttribute(root, "data-aurora-glass", EFFECTS.glass === false ? "off" : "on");
+    setAttribute(root, "data-aurora-panel-glass", EFFECTS.panelGlass === false ? "off" : "on");
+    setAttribute(root, "data-aurora-ring", EFFECTS.threadRing || "soft");
+    setAttribute(root, "data-aurora-caret", EFFECTS.inputCaret ? "on" : "off");
+    setAttribute(root, "data-aurora-rainbow-text", EFFECTS.rainbowText ? "on" : "off");
+    setAttribute(root, "data-aurora-particle-color", EFFECTS.particlesColor || "theme");
+    if (TEXT_EFFECT_TUNING) setAttribute(root, "data-aurora-enhanced-effects", "true");
+    setStyleProperty(root, "--aurora-glass-blur", (EFFECTS.glassBlur ?? 14) + "px");
+    setStyleProperty(root, "--aurora-rainbow-strength", (EFFECTS.rainbowStrength ?? 70) + "%");
     applyTheme(root, shell);
     applyArtMetadata(root);
     return shell;
@@ -566,19 +582,21 @@
     try { return [...document.querySelectorAll(selector)]; } catch { return []; }
   };
 
-  const queryOne = (selector) => {
-    // 新版保留隐藏路由；仅在低频路由协调时检查可见性，不扫描整棵 DOM。
-    return queryAll(selector).find((node) => {
-      if (typeof node.checkVisibility === "function") {
-        return node.checkVisibility({ visibilityProperty: true });
-      }
-      for (let current = node; current; current = current.parentElement) {
-        const style = getComputedStyle(current);
-        if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse") return false;
-      }
-      return true;
-    }) || null;
+  const isVisible = (node) => {
+    if (typeof node.checkVisibility === "function") {
+      return node.checkVisibility({ visibilityProperty: true });
+    }
+    for (let current = node; current; current = current.parentElement) {
+      const style = getComputedStyle(current);
+      if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse") return false;
+    }
+    return true;
   };
+
+  // 含隐藏路由的版本只对候选节点检查可见性。
+  const queryOne = (selector) => queryAll(selector).find(isVisible) || null;
+  const textEffects = typeof installTextEffects === "function"
+    ? installTextEffects(EFFECTS, selectorByKey, isVisible, TEXT_EFFECT_TUNING) : null;
 
   const selectorNode = (key) => {
     const selector = selectorByKey.get(key)?.selector;
@@ -681,8 +699,7 @@
     let baseState = "unknown";
     if (selectorHit("settings-panel") || selectorHit("appearance-radio") ||
       stableTestidHit("theme-preview")) baseState = "settings";
-    else if (selectorHit("home-icon") || selectorHit("home-route-css") ||
-      selectorHit("home-route")) baseState = "home";
+    else if (selectorHit("home-route")) baseState = "home";
     else if (selectorHit("shell-main") || queryOne('main, [role="main"]')) baseState = "thread";
     const missingL1 = SELECTOR_CONTRACT.selectors
       .filter((entry) => entry.tier === "L1" && entry.required &&
@@ -703,6 +720,22 @@
   const refreshScope = () => {
     metrics.routePasses += 1;
     refreshSemanticParts();
+    if (activePageObserver) {
+      // 新版可在工作区内替换页面，或保留页面并翻转活动标记。
+      const activePage = semanticParts.get("main")?.closest?.("[data-app-shell-active-page]") ?? null;
+      if (activePage !== observedActivePage) {
+        activePageObserver.disconnect();
+        observedActivePage = activePage;
+        const workspace = activePage?.parentElement;
+        if (workspace?.matches?.("[data-app-shell-workspace]")) {
+          activePageObserver.observe(workspace, { childList: true });
+        }
+        if (activePage) activePageObserver.observe(activePage, {
+          attributes: true,
+          attributeFilter: ["data-app-shell-active-page"],
+        });
+      }
+    }
     const scope = detectScope();
     const root = document.documentElement;
     if (root) {
@@ -712,6 +745,9 @@
       setAttribute(root, "data-dream-shell-present", semanticParts.has("main") ? "true" : "false");
     }
     refreshLocalMarkers(scope.baseState);
+    const main = semanticParts.get("main");
+    textEffects?.bind(scope.baseState === "home" || scope.baseState === "thread"
+      ? __AURORA_TEXT_EFFECT_ROOT__ : null);
     const state = window[STATE_KEY];
     if (state?.installToken === installToken) state.scope = scope;
     return scope;
@@ -730,6 +766,7 @@
     const state = window[STATE_KEY];
     if (state?.installToken !== installToken) return false;
     window[DISABLED_KEY] = true;
+    textEffects?.dispose();
     const root = document.documentElement;
     for (const name of ROOT_ATTRS) root?.removeAttribute(name);
     for (const attribute of [...(root?.attributes || [])]) {
@@ -742,6 +779,7 @@
       }
     }
     state?.rootObserver?.disconnect();
+    activePageObserver?.disconnect();
     if (bodyReadyHandler && typeof document.removeEventListener === "function") {
       document.removeEventListener("DOMContentLoaded", bodyReadyHandler);
     }
@@ -797,6 +835,7 @@
   };
   if (typeof MutationObserver === "function") {
     rootObserver = new MutationObserver(() => scheduleEnsure({ root: true }));
+    activePageObserver = new MutationObserver(() => scheduleEnsure({ scope: true }));
   }
 
   let mediaQuery = null;
@@ -810,6 +849,7 @@
     ? window.navigation : null;
   const navigationHandler = navigationApi ? () => {
     metrics.navigationEvents += 1;
+    textEffects?.reset();
     navigationGeneration += 1;
     const generation = navigationGeneration;
     for (const timer of navigationRetryTimers) clearTimeout(timer);

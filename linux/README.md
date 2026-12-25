@@ -16,7 +16,7 @@ Linux 版面向官方 ChatGPT 桌面端中的 Codex 工作区。它通过只监�
 
 官方说明：<https://learn.chatgpt.com/docs/linux/linux-app>
 
-仓库开发环境是 Ubuntu 22.04 x64，已安装 `chatgpt 26.814.41407`。该系统版本
+仓库开发环境是 Ubuntu 22.04 x64，已安装 `chatgpt 26.1209.41427`。该系统版本
 不在官方支持列表内，只作为实现和初步回归环境，不能替代受支持发行版的发布
 验收。
 
@@ -34,8 +34,9 @@ Linux 版面向官方 ChatGPT 桌面端中的 Codex 工作区。它通过只监�
 - 日志：`${XDG_STATE_HOME:-~/.local/state}/codex-aurora-skin`；
 - 桌面入口：`${XDG_DATA_HOME:-~/.local/share}/applications`。
 
-安装器不会创建登录启动项或 systemd 服务。升级时如果存在活动主题会话，会先
-要求用户恢复官方外观，避免替换仍由注入器使用的引擎文件。
+注入器通过 util-linux 提供的 `setsid` 独立运行。关闭管理页面后，主题仍可热更新。
+安装器不会创建登录启动项或 systemd 服务。升级前先恢复官方外观，再关闭所有管理
+页面，等待管理器退出后运行安装脚本。管理器仍在运行时，安装器会停止并保留原引擎。
 
 ## 使用
 
@@ -44,6 +45,9 @@ Linux 版面向官方 ChatGPT 桌面端中的 Codex 工作区。它通过只监�
 ```bash
 ~/.local/bin/codex-aurora-skin
 ```
+
+展开主题管理器的「视觉效果」可设置壁纸、面板磨砂、浮层毛玻璃、会话光环、
+彩虹回复字和输入、输出动效。所有主题图片共享效果设置，可独立恢复默认效果。
 
 启动主题会话会在需要时明确请求重启 ChatGPT。恢复官方外观：
 

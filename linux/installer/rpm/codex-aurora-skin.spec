@@ -1,5 +1,5 @@
 Name: codex-aurora-skin
-Version: 1.0.4
+Version: 1.0.5
 Release: 1%{?dist}
 Summary: Local theme manager for ChatGPT Codex on Linux
 License: MIT
@@ -8,6 +8,7 @@ BuildArch: noarch
 Requires: chatgpt
 Requires: bash
 Requires: coreutils
+Requires: /usr/bin/setsid
 Requires: iproute
 Requires: xdg-utils
 

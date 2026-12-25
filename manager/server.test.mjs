@@ -126,6 +126,39 @@ exit 1
     const afterFailure = await fetch(`${base}/api/bootstrap`, { headers });
     assert.equal((await afterFailure.json()).ok, true);
   }
+  const themeApi = base + "/api/themes/preset-red-white-abstract";
+  const patch = (route, value) => fetch(themeApi + route, {
+    method: "PATCH",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(value),
+  });
+  assert.equal(payload.themes[0].effects.wallpaper, true);
+  assert.equal(payload.themes[0].effects.streamCursor, false);
+  const [appearance, effectSettings] = await Promise.all([
+    patch("/visual", { mode: "dark", brightness: 1.05 }),
+    patch("/effects", { effects: { threadRing: "rainbow", wallpaper: false, streamCursor: true } }),
+  ]);
+  assert.equal(appearance.status, 200);
+  assert.equal(effectSettings.status, 200);
+  assert.equal((await effectSettings.json()).pending, true);
+  const readActiveTheme = async () =>
+    JSON.parse(await fs.readFile(path.join(stateRoot, "active-theme", "theme.json"), "utf8"));
+  const configured = await readActiveTheme();
+  assert.equal(configured.visual.dark.brightness, 1.05);
+  assert.equal(configured.effects.threadRing, "rainbow");
+  assert.equal(configured.effects.wallpaper, false);
+  const badEffect = await patch("/effects", { effects: { wallpaper: "false", streamCursor: false } });
+  assert.equal(badEffect.status, 400);
+  assert.deepEqual(await readActiveTheme(), configured);
+  assert.equal((await patch("/effects", { reset: true })).status, 200);
+  const resetEffects = await readActiveTheme();
+  assert.equal(resetEffects.effects.wallpaper, true);
+  assert.equal(resetEffects.effects.streamCursor, false);
+  assert.deepEqual(resetEffects.visual, configured.visual);
+  assert.equal((await patch("/effects", { effects: { streamCursor: true } })).status, 200);
+  assert.equal((await patch("/visual", { mode: "dark", reset: true })).status, 200);
+  assert.equal((await readActiveTheme()).effects.streamCursor, true);
+
   const form = new FormData();
   form.append("name", "接口导入主题");
   form.append("image", new Blob([await fs.readFile(path.join(
@@ -147,17 +180,90 @@ exit 1
   });
   assert.equal(imported.status, 201);
   const importedId = (await imported.json()).id;
+  const importedApi = `${base}/api/themes/${importedId}`;
 
-  const renamed = await fetch(`${base}/api/themes/${importedId}`, {
+  // 预览另一张图片时读取同一套设置，修改后立即写入正在使用的主题。
+  const list = async () => (await (await fetch(`${base}/api/bootstrap`, { headers })).json()).themes;
+  const beforeSwitch = await readActiveTheme();
+  assert.deepEqual((await list()).find(({ id }) => id === importedId).effects, beforeSwitch.effects);
+  const updatedEffects = await fetch(`${importedApi}/effects`, {
+    method: "PATCH",
+    headers,
+    body: JSON.stringify({ effects: { rainbowText: true, rainbowStrength: 92 } }),
+  });
+  assert.equal(updatedEffects.status, 200);
+  const { effects } = await updatedEffects.json();
+  assert.equal(effects.streamCursor, true);
+  assert.equal(effects.rainbowText, true);
+  assert.equal(effects.rainbowStrength, 92);
+  assert.deepEqual(await readActiveTheme(), { ...beforeSwitch, effects });
+
+  const applied = await fetch(`${importedApi}/apply`, { method: "POST", headers });
+  assert.equal(applied.status, 200);
+  const switched = await readActiveTheme();
+  assert.equal(switched.id, importedId);
+  assert.deepEqual(switched.effects, effects);
+
+  const renamed = await fetch(importedApi, {
     method: "PATCH",
     headers: { ...headers, "Content-Type": "application/json" },
     body: JSON.stringify({ name: "接口重命名主题" }),
   });
   assert.equal(renamed.status, 200);
-  const deleted = await fetch(`${base}/api/themes/${importedId}`, {
+  const deleted = await fetch(importedApi, {
     method: "DELETE",
     headers: { ...headers, "Content-Type": "application/json" },
     body: JSON.stringify({ confirm: true }),
   });
   assert.equal(deleted.status, 200);
+  assert.deepEqual(await readActiveTheme(), { ...beforeSwitch, effects });
+});
+
+test("Linux 页面仍能响应时，已退出的注入器不能算作活动会话", {
+  skip: process.platform !== "linux",
+}, async (t) => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "aurora-linux-session-"));
+  const scripts = path.join(repositoryRoot, "linux", "scripts");
+  const cdp = http.createServer((_request, response) => {
+    response.end(JSON.stringify({
+      webSocketDebuggerUrl: `ws://127.0.0.1:${cdp.address().port}/devtools/browser/test`,
+    }));
+  });
+  await new Promise((resolve) => cdp.listen(0, "127.0.0.1", resolve));
+  const port = cdp.address().port;
+  const injector = path.join(root, "injector.mjs");
+  await fs.writeFile(injector, "setInterval(() => {}, 1000);");
+  const watcher = spawn(process.execPath, [injector, "--watch", "--port", String(port)]);
+  const manager = spawn(process.execPath, [
+    path.join(managerRoot, "server.mjs"), "--platform", "linux",
+    "--engine-root", repositoryRoot, "--state-root", root,
+    "--active-root", path.join(root, "theme"), "--injector", injector,
+    "--start", path.join(scripts, "start-aurora-skin-linux.sh"),
+    "--restore", path.join(scripts, "restore-aurora-skin-linux.sh"),
+  ]);
+  t.after(async () => {
+    watcher.kill();
+    manager.kill();
+    cdp.close();
+    await fs.rm(root, { recursive: true, force: true });
+  });
+  const url = new URL(await waitForUrl(manager));
+  const stat = await fs.readFile(`/proc/${watcher.pid}/stat`, "utf8");
+  await fs.writeFile(path.join(root, "state.json"), JSON.stringify({
+    port, browserId: "test", session: "active", injectorPid: watcher.pid,
+    injectorStartedAt: stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19],
+    injectorPath: injector, nodePath: process.execPath,
+  }));
+  const status = async () => {
+    const response = await fetch(new URL("/api/bootstrap", url), {
+      headers: { Authorization: `Bearer ${url.searchParams.get("bootstrap")}` },
+    });
+    return (await response.json()).session;
+  };
+  assert.equal((await status()).active, true);
+  await new Promise((resolve) => {
+    watcher.once("exit", resolve);
+    watcher.kill();
+  });
+  assert.equal((await status()).state, "stale");
 });

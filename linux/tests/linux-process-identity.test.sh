@@ -20,6 +20,7 @@ cleanup() {
     wait "$TEST_PID" 2>/dev/null || true
   fi
   rm -f "$TEST_NODE" "$REPLACEMENT_NODE" "$OTHER_NODE" "$TEST_INJECTOR"
+  rm -f "$TEMP_ROOT/injector.log" "$TEMP_ROOT/injector-error.log"
   rmdir "$TEMP_ROOT" 2>/dev/null || true
 }
 trap cleanup EXIT
@@ -29,9 +30,17 @@ cp "$TEST_NODE_SOURCE" "$REPLACEMENT_NODE"
 cp "$TEST_NODE_SOURCE" "$OTHER_NODE"
 printf 'setInterval(() => {}, 1000);\n' > "$TEST_INJECTOR"
 
-"$TEST_NODE" "$TEST_INJECTOR" --watch --port 19431 &
-TEST_PID="$!"
-sleep 0.2
+NODE="$TEST_NODE"
+INJECTOR="$TEST_INJECTOR"
+INJECTOR_LOG="$TEMP_ROOT/injector.log"
+INJECTOR_ERROR_LOG="$TEMP_ROOT/injector-error.log"
+TEST_PID="$(launch_injector_daemon 19431)"
+# 启动器退出时可能清理整个进程组，后台监听必须拥有独立会话。
+TEST_SID="$(sed 's/^.*) //' "/proc/$TEST_PID/stat" | awk '{print $4}')"
+[ "$TEST_SID" = "$TEST_PID" ] || {
+  printf 'FAIL: 注入器仍与启动器共享会话。\n' >&2
+  exit 1
+}
 TEST_STARTED_AT="$(process_start_ticks "$TEST_PID")"
 [ -n "$TEST_STARTED_AT" ]
 
