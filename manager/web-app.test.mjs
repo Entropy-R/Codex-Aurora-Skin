@@ -77,3 +77,19 @@ test("管理器提供界面底色强度并参与预览与提交", async () => {
   assert.match(source, /surfaceOpacity:\s*Number\(elements\.surface\.value\)/);
   assert.match(source, /--preview-surface-opacity/);
 });
+
+test("管理器完整提供三项视觉效果并提交浅暗模式参数", async () => {
+  const [html, source] = await Promise.all([
+    fs.readFile(path.join(managerRoot, "web", "index.html"), "utf8"),
+    fs.readFile(path.join(managerRoot, "web", "app.js"), "utf8"),
+  ]);
+
+  for (const controlId of ["brightness", "overlay", "surface"]) {
+    assert.match(html, new RegExp(`id="${controlId}"`));
+    assert.match(source, new RegExp(`elements\\.${controlId}\\.value`));
+  }
+  assert.match(source, /brightness:\s*Number\(elements\.brightness\.value\)/);
+  assert.match(source, /overlayOpacity:\s*Number\(elements\.overlay\.value\)/);
+  assert.match(source, /surfaceOpacity:\s*Number\(elements\.surface\.value\)/);
+  assert.match(source, /mode:\s*state\.mode/);
+});
