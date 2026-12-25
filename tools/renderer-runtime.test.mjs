@@ -345,6 +345,12 @@ export async function runRendererRuntimeTest(assetRoot) {
   assert.match(css, /\[data-dream-art-wide="true"\][^\n]*\[data-dream-route="home"\][^\n]*\[data-app-shell-surface-backing="true"\][^\n]*,\r?\n/);
   assert.match(css, /\[data-dream-art-wide="true"\][^\n]*\[data-dream-route="thread"\]:is\(\[data-dream-task-mode="ambient"\], \[data-dream-task-mode="banner"\]\)[^\n]*\[data-app-shell-surface-backing="true"\]\)\s*\{\s*background:\s*transparent\s*!important;/,
     "Codex 26.1117 的装饰底板只在整窗壁纸所在的页面透明化。");
+  assert.match(css, /\[data-app-shell-surface-backing="true"\]\)\:\:before,[\s\S]*?\[data-app-shell-surface-backing="true"\]\)\:\:after\s*\{\s*background:\s*transparent\s*!important;/,
+    "新版 macOS 的 surface-backing 伪元素不得覆盖整窗壁纸。");
+  assert.match(css, /\[data-codex-os="darwin"\][^\n]*body\s*\{\s*position:\s*relative;/,
+    "macOS 整窗壁纸模式需要固定 body 层叠上下文。");
+  assert.match(css, /\[data-codex-os="darwin"\][^\n]*body\:\:before\s*\{[\s\S]*?var\(--aurora-skin-art\)[\s\S]*?background-attachment:\s*fixed\s*!important;/,
+    "macOS 主区壁纸需要使用独立固定合成层。");
   assert.match(css, /\[data-dream-art-wide="true"\][^\n]*\[data-dream-route="thread"\][^\n]*\s+\.thread-scroll-container > [^{}\n]*shiftWithTranscript-[^{}\n]*::before,\r?\n[^{]*shiftWithTranscript-[^{}\n]*::after\s*\{\s*background:\s*transparent\s*!important;/,
     "会话底部的渐变和底板由两个伪元素绘制，整窗壁纸模式需同时透明化。");
   assert.doesNotMatch(css, /body\s*\{[^}]*filter:\s*brightness/s,

@@ -183,10 +183,47 @@ html[data-aurora-skin="active"] body::before {
   content: none;
 }
 
+/* macOS 新版窗口会为 #root 建立独立层叠上下文，body 背景因此无法穿透到主区。
+   在根节点下方放置同一套壁纸合成层，保留亮度、压暗和浅色补偿参数。 */
+html[data-codex-os="darwin"][data-aurora-skin="active"][data-dream-art-wide="true"][data-dream-shell-present="true"] body {
+  position: relative;
+}
+
+html[data-codex-os="darwin"][data-aurora-skin="active"][data-dream-art-wide="true"][data-dream-shell-present="true"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgb(var(--ds-art-scrim-rgb) / var(--ds-art-overlay-opacity)), rgb(var(--ds-art-scrim-rgb) / var(--ds-art-overlay-opacity))),
+    linear-gradient(rgb(0 0 0 / var(--ds-art-darken-opacity)), rgb(0 0 0 / var(--ds-art-darken-opacity))),
+    linear-gradient(rgb(255 255 255 / var(--ds-art-lighten-opacity)), rgb(255 255 255 / var(--ds-art-lighten-opacity))),
+    var(--aurora-skin-art) !important;
+  background-position: center, center, center, var(--ds-art-position) !important;
+  background-size: 100% 100%, 100% 100%, 100% 100%, cover !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+}
+
+html[data-codex-os="darwin"][data-aurora-skin="active"][data-dream-art-wide="true"][data-dream-shell-present="true"] #root {
+  position: relative;
+  z-index: 1;
+}
+
 /* 26.1117 将主区底色分到独立的 surface-backing；它和旧版 page-surface
    一样会遮住整窗壁纸。其他模式继续保留原生底色。 */
 html[data-aurora-skin="active"][data-dream-art-wide="true"][data-dream-shell-present="true"][data-dream-route="home"] :is([data-app-shell-page-surface="true"], [data-app-shell-surface-backing="true"]),
 html[data-aurora-skin="active"][data-dream-art-wide="true"][data-dream-shell-present="true"][data-dream-route="thread"]:is([data-dream-task-mode="ambient"], [data-dream-task-mode="banner"]) :is([data-app-shell-page-surface="true"], [data-app-shell-surface-backing="true"]) {
+  background: transparent !important;
+}
+
+/* 新版 macOS Codex 将主区遮罩绘制在 surface-backing 的伪元素上。
+   元素本身透明时，伪元素仍会覆盖整窗壁纸，因此在整窗模式下一并清除。 */
+html[data-aurora-skin="active"][data-dream-art-wide="true"][data-dream-shell-present="true"]
+  :is([data-app-shell-page-surface="true"], [data-app-shell-surface-backing="true"])::before,
+html[data-aurora-skin="active"][data-dream-art-wide="true"][data-dream-shell-present="true"]
+  :is([data-app-shell-page-surface="true"], [data-app-shell-surface-backing="true"])::after {
   background: transparent !important;
 }
 
