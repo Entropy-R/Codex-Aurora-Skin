@@ -198,6 +198,9 @@ async function sessionStatus() {
     });
     if (!response.ok) throw new Error();
     const version = await response.json();
+    if (options.platform === "windows" && state.injectorPid) {
+      process.kill(state.injectorPid, 0);
+    }
     if ((options.platform === "windows" || options.platform === "linux") && state.browserId) {
       const id = /^ws:\/\/(?:127\.0\.0\.1|localhost):\d+\/devtools\/browser\/([A-Za-z0-9._-]+)$/
         .exec(String(version.webSocketDebuggerUrl || ""))?.[1];
@@ -229,10 +232,10 @@ async function runPlatformAction(action) {
   const executable = windows
     ? (process.env.SystemRoot ? path.join(process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe") : "powershell.exe")
     : "/bin/bash";
-  const script = action === "start" ? options.startScript : options.restoreScript;
+  const script = action === "restore" ? options.restoreScript : options.startScript;
   const args = windows
     ? ["-NoLogo", "-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", script,
-      action === "start" ? "-RestartExisting" : "-ForceRestart"]
+      action === "recover" ? "-RecoverOnly" : action === "start" ? "-RestartExisting" : "-ForceRestart"]
     : [script, action === "start" ? "--restart-existing" : "--restart-codex"];
   try {
     const result = await execFileAsync(executable, args, {
@@ -242,11 +245,44 @@ async function runPlatformAction(action) {
     });
     return { stdout: result.stdout?.trim() || "", stderr: result.stderr?.trim() || "" };
   } catch (error) {
-    if (windows && action === "start") {
+    if (windows && action !== "restore") {
       const failure = /^AURORA_START_ERROR=(.+)$/m.exec(error.stdout || "");
       if (failure) throw new Error(JSON.parse(failure[1]).message);
     }
     throw error;
+  }
+}
+
+let restartPid;
+let recoveryError;
+
+async function windowsHeartbeat() {
+  const session = await sessionStatus();
+  if (session.state !== "stale") {
+    restartPid = recoveryError = undefined;
+    return session;
+  }
+  // 同一进程等待确认期间不重复启动 PowerShell，失败后保留手动重试入口。
+  if (recoveryError) return { ...session, recoveryError };
+  if (restartPid) {
+    try {
+      process.kill(restartPid, 0);
+      return { ...session, restartPid };
+    } catch {
+      restartPid = undefined;
+    }
+  }
+  try {
+    const { stdout } = await runPlatformAction("recover");
+    const match = /^AURORA_RESTART_REQUIRED=(\d+)$/m.exec(stdout);
+    if (match) {
+      restartPid = Number(match[1]);
+      return { ...session, restartPid };
+    }
+    return stdout ? await sessionStatus() : session;
+  } catch (error) {
+    recoveryError = error.message;
+    return { ...session, recoveryError };
   }
 }
 
@@ -314,7 +350,9 @@ async function routeApi(request, response, url) {
   }
   if (request.method === "POST" && url.pathname === "/api/heartbeat") {
     heartbeatLease.heartbeat();
-    return sendJson(response, 200, { ok: true, session: await sessionStatus() });
+    const session = options.platform === "windows"
+      ? await serializeMutation(windowsHeartbeat) : await sessionStatus();
+    return sendJson(response, 200, { ok: true, session });
   }
   if (request.method === "GET" && url.pathname === "/api/bootstrap") {
     heartbeatLease.heartbeat();
@@ -425,6 +463,7 @@ async function routeApi(request, response, url) {
     const body = await readRequestJson(request);
     if (body.confirmRestart !== true) throw new Error("启动或重启 Codex 需要用户明确确认");
     await runPlatformAction("start");
+    restartPid = recoveryError = undefined;
     return sendJson(response, 200, { ok: true, session: await sessionStatus() });
   }
   if (request.method === "POST" && url.pathname === "/api/restore") {

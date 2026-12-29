@@ -447,8 +447,9 @@ function ConvertTo-AuroraSkinCodexInstall {
     if (-not $PSBoundParameters.ContainsKey('Manifest')) {
       $Manifest = Get-AppxPackageManifest -Package $Package -ErrorAction Stop
     }
+    # 新版清单的 Skydive 入口也使用 ChatGPT.exe，启动时只选择主入口 App。
     $applications = @($Manifest.Package.Applications.Application | Where-Object {
-      "$($_.Executable)".Replace('/', '\') -ieq 'app\ChatGPT.exe'
+      "$($_.Id)" -ceq 'App' -and "$($_.Executable)".Replace('/', '\') -ieq 'app\ChatGPT.exe'
     })
     if ($applications.Count -ne 1) { return $null }
     $applicationId = "$($applications[0].Id)"

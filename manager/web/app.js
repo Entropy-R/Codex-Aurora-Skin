@@ -360,11 +360,18 @@ elements["import-file"].addEventListener("change", async () => {
   }, "图片已导入本地主题库。");
 });
 
+let promptedPid;
 setInterval(() => {
   api("/api/heartbeat", { method: "POST", body: "{}" }).then(({ session }) => {
     if (state.busy || !state.bootstrap) return;
     state.bootstrap.session = session;
     renderSession(session);
+    if (session.recoveryError) elements["session-text"].textContent = session.recoveryError;
+    if (!session.restartPid) promptedPid = undefined;
+    if (session.restartPid && promptedPid !== session.restartPid && !document.hidden) {
+      promptedPid = session.restartPid;
+      elements["start-session"].click();
+    }
   }).catch(() => {});
 }, 15_000);
 

@@ -2,6 +2,7 @@
 param(
   [int]$Port = 9335,
   [switch]$RestartExisting,
+  [switch]$RecoverOnly,
   [switch]$PromptRestart,
   [string]$ProfilePath,
   [switch]$ForegroundInjector
@@ -33,6 +34,7 @@ try {
   $pauseWasSet = Test-AuroraSkinPaused -StateRoot $StateRoot
 
   $previousState = Read-AuroraSkinState -Path $StatePath
+  if ($RecoverOnly -and ($pauseWasSet -or -not $previousState.browserId)) { return }
   if (-not $PortExplicit -and $null -ne $previousState -and $previousState.port) {
     $savedPort = [int]$previousState.port
     Assert-AuroraSkinPort -Port $savedPort
@@ -96,6 +98,13 @@ try {
     Get-AuroraSkinCodexProcesses -Codex $codexToStop
   }
   $closedExistingCodex = $false
+  # 心跳只能接管已验证的会话。关闭时保持关闭，重启交给管理页确认。
+  if ($RecoverOnly -and -not $debugReady) {
+    if ($codexProcesses.Count -gt 0) {
+      Write-Output "AURORA_RESTART_REQUIRED=$(@($codexProcesses)[0].ProcessId)"
+    }
+    return
+  }
   if (-not $debugReady -and $codexProcesses.Count -gt 0) {
     $restartAuthorized = [bool]$RestartExisting
     if (-not $restartAuthorized -and $PromptRestart) {
@@ -119,6 +128,7 @@ try {
   $debugLaunchBaselineProcessIds = @()
   try {
     if ($null -eq (Get-AuroraSkinVerifiedCdpIdentity -Port $Port -Codex $codex)) {
+      if ($RecoverOnly) { return }
       if (-not (Test-AuroraSkinPortAvailable -Port $Port)) {
         if ($PortExplicit) { throw "Port $Port is already occupied by an unverified listener. Choose another port." }
         $Port = Select-AuroraSkinPort -PreferredPort $Port

@@ -18,6 +18,7 @@ test("运行中的管理页随心跳显示会话结束，不重绘主题编辑�
     };
   }
   let heartbeat;
+  let restartPid;
   const context = vm.createContext({
     URLSearchParams,
     location: { hash: "", search: "", pathname: "/" },
@@ -32,7 +33,7 @@ test("运行中的管理页随心跳显示会话结束，不重绘主题编辑�
     },
     fetch() { throw new Error("UI test must not access live services"); },
     async requestJson(_fetch, _token, apiPath) {
-      if (apiPath === "/api/heartbeat") return { session: { active: false, state: "stale" } };
+      if (apiPath === "/api/heartbeat") return { session: { active: false, state: "stale", restartPid } };
       assert.equal(apiPath, "/api/bootstrap");
       return { themes: [], session: { active: true, state: "active" } };
     },
@@ -47,6 +48,22 @@ test("运行中的管理页随心跳显示会话结束，不重绘主题编辑�
   assert.match(elements.get("session-text").textContent, /更新或关闭后需重新启用/);
   assert.equal(elements.get("start-session").textContent, "重新启用主题");
   assert.equal(elements.get("theme-sections").replacements, replacements);
+  let prompts = 0;
+  elements.get("start-session").click = () => prompts++;
+  restartPid = 123;
+  context.document.hidden = true;
+  heartbeat();
+  await new Promise(setImmediate);
+  assert.equal(prompts, 0);
+  context.document.hidden = false;
+  heartbeat();
+  heartbeat();
+  await new Promise(setImmediate);
+  assert.equal(prompts, 1);
+  restartPid = 456;
+  heartbeat();
+  await new Promise(setImmediate);
+  assert.equal(prompts, 2);
 });
 
 test("管理器预览使用真实 DOM ID，令牌在当前标签页刷新后可恢复", async () => {
