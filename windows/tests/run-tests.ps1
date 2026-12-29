@@ -910,7 +910,11 @@ try {
     throw 'An invalid packaged-app application ID was accepted.'
   }
   $fakeManifest.Package.Applications.Application[1].Id = 'App'
-  $fakeManifest.Package.Applications.Application += [pscustomobject]@{ Id = 'Duplicate'; Executable = 'app\ChatGPT.exe' }
+  $fakeManifest.Package.Applications.Application += [pscustomobject]@{ Id = 'Skydive'; Executable = 'app\ChatGPT.exe' }
+  if ((ConvertTo-AuroraSkinCodexInstall -Package $fakePackage -Manifest $fakeManifest).ApplicationId -cne 'App') {
+    throw 'The main entry must be selected when Skydive shares the executable.'
+  }
+  $fakeManifest.Package.Applications.Application[2].Id = 'App'
   if ($null -ne (ConvertTo-AuroraSkinCodexInstall -Package $fakePackage -Manifest $fakeManifest)) {
     throw 'An ambiguous packaged-app manifest was accepted.'
   }

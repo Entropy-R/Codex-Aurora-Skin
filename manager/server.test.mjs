@@ -35,6 +35,11 @@ test("本地管理 API 校验 Host、令牌并返回离线目录", async (t) => 
   const startScript = path.join(stateRoot, "start-fixture.ps1");
   const startupFailure = "Codex 26.1002.7124.0 无法启用主题。Codex 可继续使用默认外观。";
   await fs.writeFile(startScript, `\uFEFF
+param([switch]$RecoverOnly, [switch]$RestartExisting)
+if ($RecoverOnly -and -not $RestartExisting) {
+  Write-Output 'AURORA_RESTART_REQUIRED=${process.pid}'
+  exit 0
+}
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 [Console]::Out.WriteLine('AURORA_START_ERROR=' + (@{ message = '${startupFailure}' } | ConvertTo-Json -Compress))
 exit 1
@@ -106,7 +111,9 @@ exit 1
   await fs.writeFile(statePath, JSON.stringify({ port: cdp.address().port, browserId: "old-browser" }));
   await new Promise((resolve) => cdp.close(resolve));
   const ended = await fetch(`${base}/api/heartbeat`, { method: "POST", headers, body: "{}" });
-  assert.equal((await ended.json()).session.state, "stale");
+  const endedSession = (await ended.json()).session;
+  assert.equal(endedSession.state, "stale");
+  if (process.platform === "win32") assert.equal(endedSession.restartPid, process.pid);
   // 其余 API 测试使用尚未启动的会话，避免访问任何真实 Codex 进程。
   await fs.writeFile(statePath, "null");
   if (process.platform === "win32") {
